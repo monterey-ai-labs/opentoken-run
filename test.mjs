@@ -11,6 +11,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,10 +33,13 @@ mode = os.environ['SCENARIO']
 questions = [(rb'Model > ', b'1'), (rb'Token target > ', b'35000'),
              (rb'List for playtesting\? \[y/N\] ', b'y' if mode == 'interrupt' else b'n'),
              (rb'Type "(publish \d{4})" to start, or press Enter to cancel > ', None)]
+if mode in ['save','decline','collision','stop-copy','deadline','outage']:
+    questions.append((rb'Save (opentoken-game-[0-9a-f]+\.txt) in the current folder\? \[y/N\] ',
+                      b'yes' if mode in ['save','collision'] else b''))
 pid, fd = pty.fork()
 if not pid: os.execv(sys.argv[1], sys.argv[1:])
 deadline = time.monotonic() + 10
-waiting = mode == 'interrupt'
+waiting = mode in ['interrupt','stop-retry']
 buffer = b''
 try:
     while True:
@@ -55,6 +59,14 @@ try:
         match = re.search(questions[0][0], buffer)
         if not match: continue
         _, answer = questions.pop(0)
+        if match.lastindex and match[1].endswith(b'.txt'):
+            if any(n.endswith('.txt') for n in os.listdir()): raise RuntimeError('implicit backup')
+            with open('events','a') as log: log.write('offered\n')
+            if mode == 'collision':
+                with open(match[1], 'x') as prior: prior.write('untouched')
+            if mode == 'stop-copy':
+                os.write(fd, b'\x03')
+                continue
         if answer is None:
             if mode == 'cancel': answer = b''
             elif mode == 'wrong': answer = b'publish 1111' if match[1] == b'publish 0000' else b'publish 0000'
@@ -104,10 +116,15 @@ function intercept() {
       return run(cmd, args, options)
     }
   }
+  if (process.env.SCENARIO === 'outage') {
+    // Capture the full schedule without waiting out a network outage.
+    require('node:timers/promises').setTimeout = async (ms) => fs.appendFileSync('delays', ms + '\n')
+  }
   require('node:module').syncBuiltinESMExports()
   const token = 'A'.repeat(43)
   const id = '12e24a51-91ec-451e-a513-9240e1b8a4f0'
-  let job
+  let job,
+    attempts = 0
   globalThis.fetch = async (url, options) => {
     if (
       url !== 'https://opentoken2.vercel.app/api/host?mode=workspace' ||
@@ -143,12 +160,36 @@ function intercept() {
     if (body.job !== id) blocked()
     if (body.op === 'progress' && !Object.hasOwn(body, 'source')) return Response.json({ stop: false })
     if (body.op === 'finish') {
+      attempts++
+      fs.appendFileSync('times', Date.now() + '\n')
       if (fs.existsSync('finish')) {
         if (fs.readFileSync('finish', 'utf8') !== options.body) blocked()
       } else {
         fs.writeFileSync('finish', options.body)
         if (process.env.SCENARIO === 'retry') throw Error('Lost acknowledgement')
       }
+      const scenario = process.env.SCENARIO
+      const unavailable = (status, seconds) =>
+        new Response('IGNORE_THIS_REMOTE_MARKER', {
+          status,
+          headers: seconds ? { 'Retry-After': String(seconds) } : {},
+        })
+      if (scenario === 'busy' && attempts <= 2)
+        return attempts === 1 ? unavailable(429, 1) : unavailable(503)
+      if (scenario === 'save') return unavailable(503, 120)
+      if (scenario === 'outage') return unavailable(503)
+      if (scenario === 'deadline') {
+        // Simulate a terminal with almost no remaining heartbeat window.
+        const time = performance.now.bind(performance)
+        Object.defineProperty(performance, 'now', { value: () => time() + 59000 })
+        return unavailable(503)
+      }
+      if (scenario === 'stop-retry') {
+        fs.writeFileSync('running', '')
+        return unavailable(502)
+      }
+      if (scenario === 'collision') return Response.json({ state: 'failed', tokens: body.receipt.total })
+      if (['secret', 'decline', 'stop-copy'].includes(scenario)) return unavailable(400)
       return Response.json({ state: 'ready', tokens: body.receipt?.total })
     }
     blocked()
@@ -193,6 +234,7 @@ async function fakeCodex() {
     return setTimeout(() => process.exit(1), 8000)
   }
   const item = { type: 'agent_message', text: '<!doctype html><html>Isolated result</html>' }
+  if (fs.existsSync(dir + 'secret')) item.text = '<html>' + 'A'.repeat(43) + '</html>'
   console.log(JSON.stringify({ type: 'item.completed', item }))
   console.log(
     JSON.stringify({
@@ -211,6 +253,15 @@ for (const scenario of [
   'tamper',
   'success',
   'retry',
+  'busy',
+  'save',
+  'outage',
+  'decline',
+  'secret',
+  'collision',
+  'deadline',
+  'stop-copy',
+  'stop-retry',
   'interrupt',
 ]) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ot-solo-')))
@@ -228,7 +279,7 @@ for (const scenario of [
     put(script, bundle)
     put('gull.html', starter)
     put('events', '')
-    if (scenario === 'interrupt' || scenario === 'key') put(scenario, '')
+    if (['interrupt', 'key', 'secret'].includes(scenario)) put(scenario, '')
     put('transport.cjs', '(' + intercept.toString() + ')()')
     put('bin/codex', '#!' + process.execPath + '\n(' + fakeCodex.toString() + ')()', 0o700)
     put('bin/claude', '#!' + process.execPath + '\nprocess.exit(1)', 0o700)
@@ -257,6 +308,9 @@ for (const scenario of [
     })
     assert.ifError(res.error)
     assert.deepEqual(readdirSync(env.TMPDIR), [], scenario)
+    assert.deepEqual(readdirSync(env.HOME), [], scenario)
+    const copies = readdirSync(dir).filter((name) => name.endsWith('.txt'))
+    assert.equal(copies.length, Number(['save', 'collision'].includes(scenario)), scenario)
     const output = stripVTControlCharacters(res.stdout + res.stderr).replaceAll('\r', '')
     assert.equal(res.signal, null, scenario)
     assert.doesNotMatch(output, /A{43}|IGNORE_THIS_REMOTE_MARKER|Traceback|#workspace=/)
@@ -303,10 +357,64 @@ for (const scenario of [
       assert.equal(res.status, 1)
       assert.match(output, /Stopped\. Any usage so far still counts\./)
       assert.deepEqual(events, [...first, 'progress', 'exec', 'leave', 'cancel'])
+    } else if (scenario === 'stop-retry') {
+      assert.equal(res.status, 1)
+      assert.match(output, /Stopped\. Any usage so far still counts\./)
+      assert.deepEqual(events, [...first, 'progress', 'exec', 'finish', 'leave', 'cancel'])
+    } else if (scenario === 'outage') {
+      assert.equal(res.status, 1)
+      assert.deepEqual(events, [
+        ...first,
+        'progress',
+        'exec',
+        ...Array(6).fill('finish'),
+        'leave',
+        'offered',
+      ])
+      const delays = get('delays').trim().split('\n').map(Number)
+      assert.equal(delays.length, 5)
+      assert.ok(delays.every((ms, i) => ms > 0 && (!i || ms > delays[i - 1])))
+      assert.ok(delays.reduce((sum, ms) => sum + ms, 0) < 60000)
+      assert.match(output, /Could not confirm publication/)
+    } else if (['save', 'decline', 'secret', 'collision', 'stop-copy', 'deadline'].includes(scenario)) {
+      assert.equal(res.status, 1, output)
+      const offered = scenario !== 'secret'
+      assert.deepEqual(events, [
+        ...first,
+        'progress',
+        'exec',
+        'finish',
+        'leave',
+        ...(offered ? ['offered'] : []),
+      ])
+      assert.match(output, /61 tokens reported/)
+      assert.doesNotMatch(output, /Public game and receipt|Retrying delivery/)
+      if (scenario === 'secret') assert.match(output, /Could not safely save/)
+      if (scenario === 'collision') {
+        assert.equal(get(copies[0]), 'untouched')
+        assert.match(output, /Could not save the copy/)
+      }
+      if (scenario === 'save') {
+        const copy = get(copies[0])
+        assert.equal(statSync(join(dir, copies[0])).mode & 0o777, 0o600)
+        assert.doesNotMatch(copy, /<|A{43}|IGNORE_THIS_REMOTE_MARKER|opentoken2|public\/example/)
+        assert.deepEqual(JSON.parse(copy), {
+          source: '<!doctype html><html>Isolated result</html>',
+          receipt: { input: 23, read: 8, output: 30, write: 0, total: 61, final: true },
+        })
+        assert.ok(output.includes('Saved ' + copies[0]))
+      }
     } else {
       assert.equal(res.status, 0, output)
-      const attempts = scenario === 'retry' ? ['finish', 'finish'] : ['finish']
+      const attempts = Array(scenario === 'busy' ? 3 : scenario === 'retry' ? 2 : 1).fill('finish')
       assert.deepEqual(events, [...first, 'progress', 'exec', ...attempts, 'leave'])
+      const times = get('times').trim().split('\n').map(Number)
+      if (scenario === 'busy') {
+        assert.ok(times[1] - times[0] >= 950, 'Respect Retry-After')
+        assert.ok(times[2] - times[1] >= 1450, 'Increase the retry delay')
+      }
+      if (scenario === 'retry') assert.ok(times[1] - times[0] >= 550, 'Back off after a lost response')
+      assert.doesNotMatch(output, /private text copy/)
       const done = JSON.parse(get('finish'))
       assert.equal(done.model, model)
       assert.equal(done.source, '<!doctype html><html>Isolated result</html>')
@@ -319,4 +427,8 @@ for (const scenario of [
     rmSync(dir, { recursive: true, force: true })
   }
 }
-console.log('✓', script, 'approval, one build, receipt, changed source, Ctrl+C and pipe rejection')
+console.log(
+  '✓',
+  script,
+  'one approval, one build, receipt, delivery retries, optional copy and cancellation',
+)

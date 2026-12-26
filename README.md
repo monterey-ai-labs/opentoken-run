@@ -48,12 +48,20 @@ The coding app starts in a fresh temporary directory. Codex returns a page in on
 
 The build and usage are public under a guest name even when you skip the playtesting list. Usage is reported by the local worker and includes cached tokens. A failed or stopped run can leave a public receipt. There is no browser stop button. If the response is interrupted, check the printed link before running again.
 
+## If publication is interrupted
+
+The terminal retries sending the finished game after temporary network errors. These attempts reuse the exact result and never start a second coding session. Check the printed build link before retrying the command. A response can get lost after publication succeeds.
+
+If delivery stays unconfirmed and a complete game is available, the terminal can offer to save a private text file in the current folder. Press Enter to skip. Choose yes to keep a new `opentoken-game-….txt` file with JSON fields `source` and `receipt`. The receipt can be missing. This option is unavailable if the local check finds signs of credentials or private paths.
+
+Review the source before running or sharing it. To recover a game you trust, copy the decoded HTML into a new file. You can preview it in [Tiny Golf Open](https://opentoken2.vercel.app/compare/enter). Uploading the HTML separately creates a new public entry without the original run’s token receipt.
+
 ## Check the download
 
 | File | SHA-256 |
 |---|---|
-| [open.mjs](open.mjs) | `dca8fbb1650800528ca6d9d3fe7f210a85fb46b0963ece6660b111cddde47bb2` |
-| [solo.mjs](solo.mjs) | `d554fc5fb7ac4ad219c4a4712af34f2d32e15a56edcc42c7014bf7a812ff30fd` |
+| [open.mjs](open.mjs) | `001f82a39cc3bb4ab12194d4804534002c1a5f391b9811ae4b036fe1feb32166` |
+| [solo.mjs](solo.mjs) | `12e231c62141b27176b8b140cd8518c429b0756ee0ac8ff0ccfdd86f2391c55a` |
 
 To compare a hosted script without executing it, run these commands in this folder.
 
@@ -64,7 +72,7 @@ curl -qfsS https://opentoken2.vercel.app/solo.mjs -o downloaded.mjs
 cmp solo.mjs downloaded.mjs
 ```
 
-With Python 3 and Node.js 20.3+ on macOS or Linux, the following tests exercise consent, cancellation, login, starter integrity, the blank starting file and one-time submission with an isolated test CLI. They make no provider calls.
+With Python 3 and Node.js 20.3+ on macOS or Linux, the following tests exercise consent, cancellation, login, starter integrity, the blank starting file, interrupted delivery and optional local recovery with an isolated test CLI. They make no provider calls.
 
 ```sh
 OPEN_GAME=1 node test.mjs

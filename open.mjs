@@ -1,9 +1,9 @@
 // workspace/solo-start.js
-import { randomInt } from "node:crypto";
+import { randomInt as randomInt2 } from "node:crypto";
 import { lstat, mkdtemp as mkdtemp2, realpath, rm as rm2 } from "node:fs/promises";
 import { tmpdir as tmpdir2 } from "node:os";
 import { basename, dirname, join as join2 } from "node:path";
-import { createInterface as createInterface3 } from "node:readline/promises";
+import { createInterface as createInterface4 } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 
 // workspace/project.js
@@ -542,6 +542,67 @@ async function approveSolo(args, { ask, write, challenge }) {
   return await read('Type "' + phrase + '" to start, or press Enter to cancel > ') === phrase ? body : null;
 }
 
+// workspace/solo-finish.js
+import { randomBytes, randomInt } from "node:crypto";
+import { writeFile as writeFile3 } from "node:fs/promises";
+import { createInterface as createInterface3 } from "node:readline/promises";
+import { setTimeout as wait } from "node:timers/promises";
+var TemporaryFailure = class extends Error {
+  constructor(after) {
+    super();
+    this.delay = /^\d+$/.test(after) ? Number(after) * 1e3 : Date.parse(after) - Date.now() || 0;
+  }
+};
+async function finishOnce(send, seen, signal2) {
+  const remaining = () => Math.floor(seen + 6e4 - performance.now());
+  for (const backoff of [600, 1500, 4e3, 9e3, 18e3, 0]) {
+    signal2.throwIfAborted();
+    const ms = remaining();
+    if (ms <= 0) return;
+    try {
+      return await send(ms);
+    } catch (error) {
+      signal2.throwIfAborted();
+      if (!(error instanceof TemporaryFailure) || !backoff) return;
+      const delay = Math.max(backoff, error.delay) + randomInt(backoff / 4);
+      if (delay + 1e3 >= remaining()) return;
+      if (backoff === 600) console.log("Retrying delivery only. Your coding app will not run again.");
+      await wait(delay, void 0, { signal: signal2 });
+    }
+  }
+}
+var secrets = /\b(?:Bearer\s+|sk-(?:ant-)?|gh[pousr]_|github_pat_|AIza|AKIA)[\w.-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__Host-moon|[?&#](?:workspace|code|key|token)=/i;
+var credential = /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|secret[_-]?key)["']?\s*[:=]\s*["'\x60]?[^\s"'\x60]{4,}/i;
+var personal = /[\w.+-]{1,64}@[\w.-]{1,120}\.[a-z]{2,20}\b|(?:\/(?:Users|home)\/|[a-z]:\\Users\\)[^\s/\\]+/i;
+async function offerCopy({ source, receipt }, token, id, signal2) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stdin.readable) return;
+  if (!/^\s*(?:<!doctype html\s*>\s*)?<html\b[\s\S]*<\/html>\s*$/i.test(source) || source.includes(token) || source.includes(id) || secrets.test(source) || credential.test(source) || personal.test(source))
+    return console.error("Could not safely save this result.");
+  const name = "opentoken-game-" + randomBytes(6).toString("hex") + ".txt";
+  const terminal = createInterface3({ input: process.stdin, output: process.stdout, terminal: true });
+  const closed = new AbortController();
+  terminal.once("SIGINT", () => terminal.close());
+  terminal.once("close", () => closed.abort());
+  try {
+    console.log("A private text copy can preserve the game source and any reported token counts.");
+    const answer = await terminal.question("Save " + name + " in the current folder? [y/N] ", {
+      signal: AbortSignal.any([signal2, closed.signal])
+    }).catch(() => "");
+    if (signal2.aborted || !/^y(es)?$/i.test(answer.trim())) return;
+    const { input, read, write, output, total, final } = receipt || {};
+    const counts = [input, read, write, output, total].every((n2) => Number.isSafeInteger(n2) && n2 >= 0) && input + read + write + output === total ? { input, read, write, output, total, final: final === true } : null;
+    const text = JSON.stringify({ source, receipt: counts }, null, 2).replaceAll("<", "\\u003c") + "\n";
+    await writeFile3(name, text, { mode: 384, flag: "wx" });
+    console.log(
+      "Saved " + name + ". The JSON source field contains the game. Review it before running code."
+    );
+  } catch {
+    console.error("Could not save the copy in this folder.");
+  } finally {
+    terminal.close();
+  }
+}
+
 // workspace/solo-start.js
 var site = "https://opentoken2.vercel.app";
 var controller = new AbortController();
@@ -551,19 +612,30 @@ function fail(message) {
   console.error(message);
   process.exitCode = 1;
 }
-async function request(body, token) {
+async function request(body, token, remaining = 2e4) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
-  const timeout = AbortSignal.timeout(body.op === "leave" ? 4e3 : 2e4);
+  const timeout = AbortSignal.timeout(body.op === "leave" ? 4e3 : Math.min(remaining, 2e4));
   const response = await fetch(site + "/api/host?mode=workspace", {
     headers,
     method: "POST",
     redirect: "error",
     body: JSON.stringify(body),
     signal: body.op === "leave" ? timeout : AbortSignal.any([signal, timeout])
+  }).catch(() => {
+    throw new TemporaryFailure();
   });
-  if (!response.ok) throw Error();
-  return response.json();
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {
+    });
+    if ([408, 425, 429, 500, 502, 503, 504].includes(response.status))
+      throw new TemporaryFailure(response.headers.get("retry-after"));
+    throw Error();
+  }
+  return response.json().catch((e) => {
+    if (e instanceof SyntaxError) throw e;
+    throw new TemporaryFailure();
+  });
 }
 async function run() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
@@ -572,7 +644,7 @@ async function run() {
     return fail("Use Node.js 20.3 or newer.");
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
-  const rl = createInterface3({ input: process.stdin, output: process.stdout, terminal: true });
+  const rl = createInterface4({ input: process.stdin, output: process.stdout, terminal: true });
   let reviewing = true;
   rl.on("SIGINT", stop);
   rl.once("close", () => {
@@ -581,7 +653,7 @@ async function run() {
   const body = await approveSolo(process.argv.slice(2), {
     ask: (q) => rl.question(q, { signal }),
     write: (text) => console.log(text),
-    challenge: String(randomInt(1e3, 1e4))
+    challenge: String(randomInt2(1e3, 1e4))
   });
   reviewing = false;
   rl.close();
@@ -602,8 +674,10 @@ async function run() {
   signal.throwIfAborted();
   const { token, id } = await request(body);
   if (typeof token !== "string" || !/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
+  let copy;
   try {
     if (!publicId(id)) throw Error();
+    let seen = performance.now();
     const reply = await request({ op: "next", wait: false }, token);
     const job = reply?.paired === true && localJob(body, id, reply.job);
     if (!job) return fail("Build request or starter did not match. No build started.");
@@ -613,7 +687,9 @@ async function run() {
     console.log("Building once. Press Ctrl+C to stop.\nResult link once finished\n" + page);
     let last;
     const result = await build(job, settings, async ({ receipt, model }) => {
+      const sent = performance.now();
       const ack2 = await request({ op: "progress", job: id, receipt, model }, token);
+      seen = sent;
       if (receipt?.total && last !== receipt.total) {
         last = receipt.total;
         console.log(last + " tokens so far");
@@ -621,19 +697,13 @@ async function run() {
       return ack2;
     }).catch(() => ({ error: "interrupted" }));
     signal.throwIfAborted();
-    let ack;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        ack = await request({ op: "finish", job: id, ...result }, token);
-        break;
-      } catch {
-        if (signal.aborted) throw Error();
-      }
-    }
-    const tokens = ack?.tokens;
+    const packet = { op: "finish", job: id, ...result };
+    const ack = await finishOnce((ms) => request(packet, token, ms), seen, signal);
+    const tokens = ack?.tokens ?? result.receipt?.total;
     console.log(
       Number.isSafeInteger(tokens) && tokens > 0 ? tokens + " tokens reported" : "Usage unavailable"
     );
+    if (ack?.state !== "ready" && result.source && !result.error) copy = result;
     if (!ack) return fail("Could not confirm publication. Check the build link before trying again.");
     if (ack.state !== "ready" || result.error || !result.source)
       return fail("No finished game confirmed. Your plan may still record usage.");
@@ -643,6 +713,7 @@ async function run() {
   } finally {
     await request({ op: "leave", ...signal.aborted ? { cancel: true } : {} }, token).catch(() => {
     });
+    if (copy && !signal.aborted) await offerCopy(copy, token, id, signal);
   }
 }
 async function project(file) {
