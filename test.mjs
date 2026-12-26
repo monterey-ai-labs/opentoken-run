@@ -3,6 +3,7 @@
 // Only the local bundle, a reviewed game and throwaway fixtures are used.
 // No provider account, network, MCP server or real CLI is involved.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import {
   mkdirSync,
@@ -17,6 +18,17 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+
+const instructions = readFileSync('README.md', 'utf8').split(/\r?\n/)
+for (const filename of ['open.mjs', 'solo.mjs']) {
+  const digest = createHash('sha256').update(readFileSync(filename)).digest('hex')
+  const prefix = '| [' + filename + '](' + filename + ') | '
+  assert.deepEqual(
+    instructions.filter((line) => line.startsWith(prefix)),
+    [prefix + '`' + digest + '` |'],
+    'Update the README checksum for ' + filename,
+  )
+}
 
 const open = process.env.OPEN_GAME === '1'
 const op = open ? 'open-golf' : 'solo'

@@ -76,7 +76,7 @@ Review the source before running or sharing it. To recover a game you trust, cop
 
 | File | SHA-256 |
 |---|---|
-| [open.mjs](open.mjs) | `6f3cbb18ddc193dcbcffd51202a1792c224320ea613921a56c6d904d020844e9` |
+| [open.mjs](open.mjs) | `67e9d57d2f2dbaf38cb86fa13bdc97eee6212061466920d2f7e26b2068a9df68` |
 | [solo.mjs](solo.mjs) | `12e231c62141b27176b8b140cd8518c429b0756ee0ac8ff0ccfdd86f2391c55a` |
 
 To compare a hosted script without executing it, run these commands in this folder.
