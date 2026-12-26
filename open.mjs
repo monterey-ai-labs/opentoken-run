@@ -458,8 +458,11 @@ function target(text) {
 async function approveSolo(args, { ask, write, challenge }) {
   if (!Number.isInteger(challenge) && typeof challenge !== "string" || !/^\d{4}$/.test(challenge))
     return null;
-  if (!Array.isArray(args) || args.length !== 0 && (args.length !== 2 || typeof args[0] !== "string" || !Object.hasOwn(apps, args[0]) || typeof args[1] !== "string" || !Object.hasOwn(soloHoles, args[1]))) {
-    write("Run node open.mjs to choose an app and opponent, or pass both.\n  node open.mjs codex gull");
+  const against = Array.isArray(args) && args.length === 4 && args[2] === "--against" && publicId(args[3]) ? args[3] : null;
+  if (!Array.isArray(args) || args.length !== 0 && (args.length !== 2 && !against || typeof args[0] !== "string" || !Object.hasOwn(apps, args[0]) || typeof args[1] !== "string" || !Object.hasOwn(soloHoles, args[1]))) {
+    write(
+      "Run node open.mjs to choose an app and opponent, or pass both.\n  node open.mjs codex gull [--against BUILD_UUID]"
+    );
     return null;
   }
   async function read(question) {
@@ -526,11 +529,15 @@ async function approveSolo(args, { ask, write, challenge }) {
       "Review one public game from scratch",
       apps[provider] + " \xB7 " + run2.model + " \xB7 " + run2.amount.toLocaleString("en-US") + " token target",
       "Opponent \xB7 " + soloHoles[hole] + "   Playtesting \xB7 " + (listForTesting ? "Yes, if eligible" : "No"),
+      ...against ? [
+        "Blind rematch \xB7 " + against,
+        "This ID only adds a comparison link. Playtesting still uses the official starter."
+      ] : [],
       "",
       "Original request",
       run2.brief,
       "",
-      "The app starts in an empty temporary folder. The model never sees the opponent.",
+      against ? "The app starts in an empty temporary folder without any opponent code or ID." : "The app starts in an empty temporary folder. The model never sees the opponent.",
       "One run uses your signed-in plan. Your plan\u2019s rates and limits apply.",
       "The target is not a hard cap. Usage can exceed it and appear only at the end.",
       "Press Ctrl+C here to stop. Usage so far still counts.",
@@ -637,6 +644,13 @@ async function request(body, token, remaining = 2e4) {
     throw new TemporaryFailure();
   });
 }
+function rematch(id) {
+  const [flag, against] = process.argv.slice(4);
+  if (flag !== "--against" || !publicId(against) || id === against) return;
+  const [left, right] = [id, against].sort();
+  console.log("Blind rematch\n" + site + "/compare?left=" + left + "&right=" + right);
+  console.log("If the other game is unavailable, use the official starter link above.");
+}
 async function run() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     return fail("Open an interactive terminal to review and approve one build.");
@@ -710,6 +724,7 @@ async function run() {
     const [left, right] = [id, "starter-bank-" + hole].sort();
     console.log("Public game and receipt\n" + page);
     console.log("Try both games blind\n" + site + "/compare?left=" + left + "&right=" + right);
+    rematch(id);
   } finally {
     await request({ op: "leave", ...signal.aborted ? { cancel: true } : {} }, token).catch(() => {
     });

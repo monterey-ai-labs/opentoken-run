@@ -40,6 +40,14 @@ node solo.mjs claude bay match
 
 For either command, you choose the model, token target and whether to list the result for [public playtesting](https://opentoken2.vercel.app/compare/open). Read the exact request, then enter the confirmation phrase to start or press Enter to cancel. No unattended approvals.
 
+## Play a rematch
+
+After a blind match with someone else’s Tiny Golf game, pick **Build a reply**. Copy the command from that page. The optional `--against` flag takes the public game ID shown in the command. You can use it with either Codex or Claude Code.
+
+Your app starts with the original request and a blank file. The terminal uses the ID locally to print an additional comparison link when your game is ready. It never sends the opposing game or its ID to your coding app. Send the rematch link back so other players can judge both entries in random order.
+
+Each link works while both games are available. You also get a comparison against the original. Optional public playtesting uses that pair.
+
 ## What leaves the computer
 
 After approval the script checks the CLI login and asks OpenToken to reserve one public build. It sends the preset, model, token target, approval and playtesting choice. The script compares the returned build settings and starter hash with its local copy of the approved settings and SHA-256. It constructs the instructions locally.
@@ -60,7 +68,7 @@ Review the source before running or sharing it. To recover a game you trust, cop
 
 | File | SHA-256 |
 |---|---|
-| [open.mjs](open.mjs) | `001f82a39cc3bb4ab12194d4804534002c1a5f391b9811ae4b036fe1feb32166` |
+| [open.mjs](open.mjs) | `6f3cbb18ddc193dcbcffd51202a1792c224320ea613921a56c6d904d020844e9` |
 | [solo.mjs](solo.mjs) | `12e231c62141b27176b8b140cd8518c429b0756ee0ac8ff0ccfdd86f2391c55a` |
 
 To compare a hosted script without executing it, run these commands in this folder.
