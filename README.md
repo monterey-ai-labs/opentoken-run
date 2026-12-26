@@ -1,12 +1,14 @@
-# Build a game in one terminal session
+# Build a game or prototype in one terminal session
 
 [Play both Tiny Golf starters](https://opentoken2.vercel.app/compare), then try to beat one with a fresh build or a single change in your own Codex or Claude Code. You get a public game, a usage receipt and a blind comparison to share. No OpenToken account or pairing code.
+
+You can also [build a ski race, a practice green or an interactive robot](#build-a-standalone-prototype) from a blank file.
 
 **This uses your subscription and publishes code.** The token target can be exceeded. A CLI may report usage only when it finishes. During a quiet build, the terminal shows elapsed time when OpenToken replies, first after about 15 seconds and then about once a minute. Keep the terminal open and press Ctrl+C to stop. Any usage up to that point still counts.
 
 ## Review and run
 
-Use Mac or Linux with Node.js 20.3 or newer and the stock CLI already signed in to your subscription. Run from a trusted directory. Inspect [open.mjs](open.mjs), [solo.mjs](solo.mjs), [Gull Point](gull.html) and [Breakwater Bay](bay.html) first. The two scripts use only Node built-ins.
+Use Mac or Linux with Node.js 20.3 or newer and the stock CLI already signed in to your subscription. Run from a trusted directory. Inspect [open.mjs](open.mjs), [solo.mjs](solo.mjs), [preset.mjs](preset.mjs), [Gull Point](gull.html) and [Breakwater Bay](bay.html) first. The three scripts use only Node built-ins.
 
 ```sh
 git clone https://github.com/monterey-ai-labs/opentoken-run.git
@@ -48,9 +50,9 @@ node solo.mjs claude bay match
 
 ## Before the build starts
 
-For either command, you choose the model, token target and whether to list the result for [public playtesting](https://opentoken2.vercel.app/compare/open). Read the exact request, then enter the confirmation phrase to start or press Enter to cancel. No unattended approvals.
+For either Tiny Golf command, choose the model, token target and whether to list the result for [public playtesting](https://opentoken2.vercel.app/compare/open). Read the exact request, then enter the confirmation phrase to start or press Enter to cancel. No unattended approvals.
 
-## Play a rematch
+## Play a Tiny Golf rematch
 
 After a blind match with someone else’s Tiny Golf game, pick **Build a reply**. Copy the command from that page. The optional `--against` flag takes the public game ID shown in the command. You can use it with either Codex or Claude Code.
 
@@ -58,9 +60,33 @@ Your app starts with the original request and a blank file. The terminal uses th
 
 Each link works while both games are available. You also get a comparison against the original. Optional public playtesting uses that pair.
 
+## Build a standalone prototype
+
+Choose a starter request below and inspect [preset.mjs](preset.mjs) before running it. OpenToken starts with a blank file and publishes a separate prototype and usage receipt as a guest. The original project and its repository stay unchanged. The terminal asks for your model, token target and explicit approval. Press Enter at the confirmation prompt to cancel.
+
+| Project | Request | Command |
+|---|---|---|
+| [First Chair](https://opentoken2.vercel.app/tokens#build=first-chair) | Race a ghost of your best ski run | `node preset.mjs codex first-chair` |
+| [Carry](https://opentoken2.vercel.app/tokens#build=carry) | Try a crosswind and replay the shot | `node preset.mjs codex carry` |
+| [Open A3](https://opentoken2.vercel.app/tokens#build=a3) | Move a robot finger joint | `node preset.mjs codex a3` |
+| [Pico](https://opentoken2.vercel.app/tokens#build=pico) | Pose a robot and make it wave | `node preset.mjs codex pico` |
+| [Stride](https://opentoken2.vercel.app/tokens#build=stride) | Scrub through a folding phone case animation | `node preset.mjs codex stride` |
+
+For Claude Code, change `codex` to `claude`. You can share the project link with someone who wants the same task. The link carries only the project ID. Each request is built into the local script. The server can’t add project code or instructions to it.
+
+### Challenge another build
+
+On a public result, choose **Challenge this build**. [Try a First Chair challenge](https://opentoken2.vercel.app/tokens#challenge=v1.first-chair.f4ccbb45-96ae-485a-bbc9-ee343d7b807b). You can check the other version before you decide to build. Choose **Share challenge** to send the fixed task and the public build ID to a friend.
+
+```sh
+node preset.mjs codex first-chair --against f4ccbb45-96ae-485a-bbc9-ee343d7b807b
+```
+
+After your new build finishes, the terminal prints a blind comparison link. Send it back to see which version people prefer. The other build might have used a different request or model. The command uses its ID locally for the comparison URL. Your coding app works from a blank file. Both builds need to stay public on the same project for the comparison to work.
+
 ## What leaves the computer
 
-After approval the script checks the CLI login and asks OpenToken to reserve one public build. It sends the preset, model, token target, approval and playtesting choice. The script compares the returned build settings and starter hash with its local copy of the approved settings and SHA-256. It constructs the instructions locally.
+After approval the script checks the CLI login and asks OpenToken to reserve one public build. It sends the preset, model, token target, approval and, for Tiny Golf, your playtesting choice. It checks the returned settings against what you approved and verifies the SHA-256 of any starter file. It constructs the instructions locally.
 
 The coding app starts in a fresh temporary directory. Codex returns a page in one answer. Claude Code can edit a single temporary page with the included project tools. Your local CLI settings can affect its behavior. Use a configuration you trust. The script sends usage during the run and the finished HTML to OpenToken. It does not send your subscription login, CLI logs, working tree or browser votes to OpenToken.
 
@@ -68,9 +94,9 @@ The build and usage are public under a guest name even when you skip the playtes
 
 ## If publication is interrupted
 
-The terminal retries sending the finished game after temporary network errors. These attempts reuse the exact result and never start a second coding session. Check the printed build link before retrying the command. A response can get lost after publication succeeds.
+The terminal retries sending the finished result after temporary network errors. These attempts reuse the exact result and never start a second coding session. Check the printed build link before retrying the command. A response can get lost after publication succeeds.
 
-If delivery stays unconfirmed and a complete game is available, the terminal can offer to save a private text file in the current folder. Press Enter to skip. Choose yes to keep a new `opentoken-game-….txt` file with JSON fields `source` and `receipt`. The receipt can be missing. This option is unavailable if the local check finds signs of credentials or private paths.
+If delivery stays unconfirmed and a complete prototype is available, the terminal can offer to save a private text file in the current folder. Press Enter to skip. Choose yes to keep a new `opentoken-game-….txt` or `opentoken-prototype-….txt` file with JSON fields `source` and `receipt`. The receipt can be missing. This option is unavailable if the local check finds signs of credentials or private paths.
 
 Review the source before running or sharing it. To recover a game you trust, copy the decoded HTML into a new file. You can preview it in [Tiny Golf Open](https://opentoken2.vercel.app/compare/enter). Uploading the HTML separately creates a new public entry without the original run’s token receipt.
 
@@ -80,6 +106,7 @@ Review the source before running or sharing it. To recover a game you trust, cop
 |---|---|
 | [open.mjs](open.mjs) | `56da22e26bf93ec42e8031ad361a1ee36d21ec8c5252663477274dc1da332b2e` |
 | [solo.mjs](solo.mjs) | `c65f6bb15356d0fefa119e883713ad0185fbc80a5e337a2e821dd804a7b5348d` |
+| [preset.mjs](preset.mjs) | `a18dbe3ec8c20a03cbdc13d31f42045fa7ee5f20409080b20891814bb1b2e567` |
 
 To compare a hosted script without executing it, run these commands in this folder.
 
@@ -88,11 +115,14 @@ curl -qfsS https://opentoken2.vercel.app/open.mjs -o downloaded-open.mjs
 cmp open.mjs downloaded-open.mjs
 curl -qfsS https://opentoken2.vercel.app/solo.mjs -o downloaded.mjs
 cmp solo.mjs downloaded.mjs
+curl -qfsS https://opentoken2.vercel.app/preset.mjs -o downloaded-preset.mjs
+cmp preset.mjs downloaded-preset.mjs
 ```
 
 With Python 3 and Node.js 20.3+ on macOS or Linux, the following tests exercise consent, cancellation, login, starter integrity, the blank starting file, interrupted delivery and optional local recovery with an isolated test CLI. They make no provider calls.
 
 ```sh
+PRESET_DEMO=1 node test.mjs
 OPEN_GAME=1 node test.mjs
 node test.mjs
 ```
