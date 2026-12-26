@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tiny Golf · Gull Rock</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#123e50;color:#fff9e6;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+main{width:min(100vw,calc(100dvh * .60),490px);position:relative;background:#f8f1dc;overflow:hidden;box-shadow:0 22px 80px #062b3d66}
+header{height:15cqw;display:flex;align-items:center;justify-content:space-between;padding:0 4.5cqw;color:#153f47;background:#faf5e5}
+main{container-type:inline-size}
+.brand{display:flex;align-items:center;gap:1.6cqw}
+.logo{width:8.8cqw;height:8.8cqw;display:block}
+h1{font-size:6.5cqw;letter-spacing:-.37cqw;line-height:1;margin:0;font-weight:950}
+.stats{display:flex;align-items:center;gap:3.5cqw}
+.count{display:flex;align-items:center;gap:1.6cqw}
+.count span{font-size:2.35cqw;font-weight:850;letter-spacing:.2cqw;color:#648082}
+.count strong{font-size:5.4cqw;font-variant-numeric:tabular-nums;line-height:1}
+button{font:inherit;cursor:pointer;border:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#reset{width:10cqw;height:10cqw;border-radius:50%;background:#e1ebdf;color:#1c5252;transition:transform .15s,background .15s}
+#reset:active{transform:rotate(-35deg);background:#cbded2}
+#reset svg{width:5.6cqw;height:5.6cqw}
+button:focus-visible,canvas:focus-visible{outline:3px solid #ffbd51;outline-offset:-3px}
+.stage{position:relative;line-height:0}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;outline:0}
+footer{height:18cqw;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1cqw;background:#faf5e5;color:#234d50;text-align:center}
+#instruction{font-size:3.65cqw;line-height:1.25;font-weight:850;letter-spacing:-.06cqw}
+#detail{font-size:2.9cqw;color:#637e7e;font-weight:600;line-height:1.3}
+#again{display:none;background:#176559;color:#fff8df;border-radius:8cqw;padding:2.6cqw 6cqw;font-size:3.8cqw;font-weight:800;gap:2cqw}
+#again svg{width:4.5cqw;height:4.5cqw}
+footer.won #again{display:flex}
+footer.won #instruction,footer.won #detail{display:none}
+@media(min-width:520px){main{border-radius:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+<path d="M3 29Q11 19 25 22Q39 24 37 31Q35 38 18 37Q1 37 3 29" fill="#51a87c"/>
+<ellipse cx="17" cy="29" rx="6" ry="2.8" fill="#174a48"/>
+<path d="M17 29V4" stroke="#174a48" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M18 4Q25 3 35 10L18 16Z" fill="#ef5547"/>
+<circle cx="29" cy="29" r="3.4" fill="#fff9e9"/>
+</svg>
+<h1>Tiny Golf</h1>
+</div>
+<div class="stats">
+<div class="count"><span>SHOTS</span><strong id="shots">0</strong></div>
+<button id="reset" aria-label="Reset hole" title="Reset hole">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7.2M4 4v6h6"/></svg>
+</button>
+</div>
+</header>
+<div class="stage">
+<canvas width="800" height="1060" tabindex="0" aria-label="Gull Rock golf course. Aim toward the right cushion, bounce around the pier and reach the flag. Drag to aim and release to shoot, or use arrow keys and Space."></canvas>
+</div>
+<footer id="foot" aria-live="polite">
+<div id="instruction">Drag to aim · Release to shoot</div>
+<div id="detail">Or use the arrow keys and Space</div>
+<button id="again">Play again <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7.2M4 4v6h6"/></svg></button>
+</footer>
+</main>
+<script>
+(()=>{
+"use strict";
+const canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
+const shotsEl=document.getElementById("shots"),instruction=document.getElementById("instruction"),detail=document.getElementById("detail"),foot=document.getElementById("foot");
+const W=400,H=530,PI=Math.PI,TAU=PI*2;
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let seed=38172;
+function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(x,y)=>Math.hypot(x,y);
+let c=ctx;
+function path(points,fill,stroke,width=1,close=true){
+ c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));if(close)c.closePath();
+ if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function line(a,b,color,width=1){path([a,b],null,color,width,false)}
+function oval(x,y,rx,ry,fill,stroke,width=1){
+ c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function dot(x,y,r,col){oval(x,y,r,r,col)}
+function box(x,y,w,h,r,fill,stroke,width=1){
+ c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function grad(y1,y2,...colors){let g=c.createLinearGradient(0,y1,0,y2);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function label(txt,x,y,size,color,weight=800,align="center"){
+ c.fillStyle=color;c.font=weight+" "+size+'px "Trebuchet MS",system-ui,sans-serif';c.textAlign=align;c.textBaseline="middle";c.fillText(txt,x,y)
+}
+function curve(x,y,x1,y1,x2,y2,col,w){
+ c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x1,y1,x2,y2);c.strokeStyle=col;c.lineWidth=w;c.stroke()
+}
+function makeLayer(draw){
+ const a=document.createElement("canvas");a.width=800;a.height=1060;c=a.getContext("2d");c.scale(2,2);c.lineJoin=c.lineCap="round";draw();c=ctx;return a
+}
+ctx.scale(2,2);ctx.lineJoin=ctx.lineCap="round";
+const tee={x:128,y:437},cup={x:128,y:180};
+const R=6.5,L=48,T=126,B=478,RIGHT=352,corner=27;
+const pier={x:48,y:286,w:180,h:45};
+const left=L+R,right=RIGHT-R,top=T+R,bottom=B-R;
+const water=makeLayer(()=>{
+ box(0,0,400,530,0,grad(0,104,"#83d3e5","#c9ebdd","#f8e5b4"));
+ dot(316,46,22,"#fff2bf");
+ dot(316,46,17,"#fff7d5");
+ function cloud(x,y,s){
+  c.save();c.translate(x,y);c.scale(s,s);
+  oval(0,0,29,5,"#fff9e0ba");oval(-12,-4,11,7,"#fff9e0ba");oval(2,-8,13,10,"#fff9e0ba");oval(15,-4,10,7,"#fff9e0ba");c.restore()
+ }
+ cloud(172,34,.8);cloud(365,20,.65);cloud(16,17,.6);
+ path([[0,79],[0,65],[25,62],[48,68],[72,66],[97,74],[117,72],[140,79]],"#82b7b0");
+ path([[245,80],[263,70],[284,66],[304,71],[320,69],[337,62],[352,61],[361,55],[380,58],[400,48],[400,82]],"#7cafac");
+ path([[303,80],[348,71],[370,74],[400,65],[400,83]],"#609b9d");
+ box(0,78,400,452,0,grad(78,530,"#54bfc4","#2daab6","#158ca5","#147d9a"));
+ line([0,78],[400,78],"#eff1c9",1.6);
+ for(let i=0;i<260;i++){
+  let x=rand()*410-5,y=80+rand()*450;
+  line([x,y],[x+rand()*17+2,y],rand()>.45?"#b5f0da55":"#126b9028",.5+rand()*1.3)
+ }
+ for(let i=0;i<32;i++){
+  let y=80+rand()*40,x=316+(rand()-.5)*(y-70)*2;
+  line([x,y],[x+rand()*14,y],"#fff3c579",1.3)
+ }
+});
+function rock(x,y,s){
+ c.save();c.translate(x,y);c.scale(s,s);
+ let a=rand()*5;
+ oval(1,5,13,7,"#124e6377");
+ path([[-12,2],[-8,-5],[1,-9],[9,-5],[13,2],[7,8],[-5,8]],"#3c5961");
+ path([[-12,2],[-8,-5],[1,-9],[9,-5],[4,1],[-5,4]],a>2?"#8d9990":"#a6a797");
+ path([[-12,2],[-5,4],[4,1],[7,8],[-5,8]],"#647878");
+ path([[4,1],[9,-5],[13,2],[7,8]],"#455e64");
+ line([-8,-5],[1,-9],"#c5c2a4",1);
+ c.restore()
+}
+function tuft(x,y,s){
+ c.save();c.translate(x,y);c.scale(s,s);
+ path([[-6,1],[-8,-5],[-3,-2],[-2,-9],[1,-3],[6,-7],[4,1]],"#36755a");
+ line([-2,0],[-2,-6],"#a4bf64",1.6);line([1,0],[4,-4],"#b3cc70",1.4);c.restore()
+}
+function lighthouse(){
+ c.save();c.translate(68,103);
+ oval(0,1,31,9,"#4d796e");
+ path([[-24,1],[-13,-11],[6,-8],[19,-6],[27,2]],"#93a266");
+ box(8,-17,23,16,2,"#fff0cf");
+ path([[5,-16],[14,-24],[26,-24],[35,-16]],"#a83e36");
+ box(20,-11,5,10,1,"#355769");
+ path([[-14,0],[-8,-59],[8,-59],[15,0]],"#fff3d8","#335d62",1.3);
+ path([[-12,-16],[-10,-31],[11,-31],[13,-16]],"#e85542");
+ path([[-9,-45],[-8,-58],[8,-58],[10,-45]],"#e85542");
+ path([[4,-58],[8,-58],[15,0],[7,0]],"#743d4230");
+ box(-3,-11,6,11,2,"#244c55");
+ box(-2.5,-40,5,7,2,"#326573");
+ box(-11,-62,22,5,1.4,"#284d55");
+ box(-8,-76,16,14,1,"#35535b");
+ box(-6,-74,12,10,1,"#ffdd82");
+ line([0,-74],[0,-64],"#3f5f60",1.5);
+ line([-12,-65],[12,-65],"#294d55",1.5);
+ line([-12,-65],[-12,-59],"#294d55",1.3);
+ line([12,-65],[12,-59],"#294d55",1.3);
+ path([[-12,-76],[0,-86],[12,-76]],"#e44b3e","#99443c",1);
+ line([0,-86],[0,-90],"#31515c",1.4);
+ dot(0,-90,1.7,"#e8563c");
+ c.restore()
+}
+const island=makeLayer(()=>{
+ box(27,108,346,397,45,"#0f637752");
+ box(31,109,338,391,41,"#204e5a");
+ box(30,104,340,390,44,"#64766a");
+ for(let i=0;i<34;i++){
+  let x=48+rand()*304;
+  rock(x,109+rand()*7,.75+rand()*.85);
+  rock(x,487+rand()*10,.8+rand()*.95)
+ }
+ for(let i=0;i<39;i++){
+  let y=130+rand()*345;
+  rock(34+rand()*6,y,.65+rand()*.9);
+  rock(362+rand()*6,y,.7+rand()*.8)
+ }
+ [[45,124],[35,138],[357,119],[368,140],[38,466],[50,482],[348,483],[363,471],[22,395],[379,231],[14,116],[386,457],[15,471],[376,102],[23,186],[365,504]].forEach(p=>rock(...p,.85+rand()*.6));
+ box(35,110,330,381,37,"#4f8457");
+ box(35,107,330,380,37,"#8ab45c");
+ box(39,111,322,373,34,"#bdd078");
+ for(let i=0;i<83;i++){
+  let x=46+rand()*310,y=111+rand()*8;
+  dot(x,y,rand()*2,"#d6db87");dot(x,480+rand()*5,rand()*2,"#7daa53")
+ }
+ for(let i=0;i<12;i++){
+  let y=139+rand()*322;
+  tuft(37+rand()*4,y,.5+rand()*.7);tuft(360+rand()*4,y,.45+rand()*.7)
+ }
+ lighthouse();
+ for(let i=0;i<10;i++)tuft(35+rand()*67,104+rand()*9,.5+rand()*.65);
+ for(let i=0;i<12;i++)tuft(100+rand()*238,112+rand()*5,.45+rand()*.65);
+ box(42,121,316,365,33,"#3e7150");
+ box(42,118,316,365,33,"#e5c688","#817c55",1.2);
+ box(45,121,310,359,30,"#fff0b7");
+ box(L,T,RIGHT-L,B-T,corner,"#316f58","#446e4f",2);
+ c.save();
+ c.beginPath();c.roundRect(L,T,RIGHT-L,B-T,corner);c.clip();
+ box(L,T,RIGHT-L,B-T,0,grad(T,B,"#71bf79","#58ad70","#68b973"));
+ for(let i=-7;i<15;i++){
+  let x=i*56;
+  path([[x,120],[x+28,120],[x-148,485],[x-176,485]],"#ffffff0c")
+ }
+ for(let i=0;i<6500;i++){
+  let x=48+rand()*305,y=126+rand()*352;
+  c.fillStyle=rand()>.5?"#daf1a91c":"#236e4c16";c.fillRect(x,y,.7+rand()*.9,.5+rand()*.7)
+ }
+ box(48,126,304,352,27,null,"#295e4966",7);
+ box(49,127,302,350,26,null,"#358055",2);
+ c.restore();
+ for(let i=0;i<6;i++){
+  let x=89+i*45;
+  line([x,119],[x,125],"#bda473",1);
+  line([x,479],[x,482],"#bda473",1)
+ }
+ for(let i=0;i<7;i++){
+  let y=155+i*46;
+  line([43,y],[47,y],"#bda473",1);
+  line([353,y],[357,y],"#bda473",1)
+ }
+ for(let i=0;i<5;i++){
+  let y=271+i*19;
+  box(350,y,6,12,2,i%2?"#ffedb0":"#ed7751","#9e7050",.6)
+ }
+ box(46,290,185,46,6,"#28584455");
+ box(42,286,186,45,3,"#785b42");
+ box(27,285,201,43,3,"#a8754b","#655743",1.3);
+ for(let i=0;i<18;i++){
+  let x=28+i*11;
+  box(x,286,10.2,40.5,1,["#dba165","#e9b678","#dca86e","#e5ae73"][i%4]);
+  line([x+2,289],[x+2,323],"#ffdc9d88",.9);
+  line([x+6,290+rand()*10],[x+6,315+rand()*8],"#a7784d66",.8);
+  dot(x+5,290,1,"#956c4c");dot(x+5,323,1,"#956c4c")
+ }
+ line([28,286],[225,286],"#ffe0a2",2);
+ line([28,327],[225,327],"#a36c43",2);
+ for(let x of [32,91,151,222]){
+  for(let y of [289,324]){
+   oval(x+1,y+2,5.6,5.4,"#745638");
+   dot(x,y,5.1,"#ad774c");dot(x,y,3.8,"#f3c48a");dot(x,y,2,"#c28c59")
+  }
+ }
+ c.save();c.translate(191,306);c.rotate(-.17);
+ oval(1,2,13,12,"#754c3460");dot(0,0,12,"#f7edcf");
+ c.beginPath();c.arc(0,0,9.4,0,TAU);c.strokeStyle="#de5742";c.lineWidth=5.3;c.setLineDash([7.4,7.36]);c.stroke();c.setLineDash([]);
+ dot(0,0,6.5,"#ac774c");dot(0,0,5,"#d9a773");c.restore();
+ oval(cup.x,cup.y,12,9,"#a0d08c77");
+ oval(cup.x,cup.y,9,7.1,"#e6e6b5");
+ oval(cup.x,cup.y+.5,7.9,6.2,"#163e37");
+ oval(cup.x,cup.y+1,5.9,4.7,"#0e302e");
+ oval(tee.x,tee.y,14,10,"#e2f5c53c");
+ oval(tee.x,tee.y,11,8,null,"#e1f6c383",1);
+});
+function flag(t){
+ const x=cup.x,y=cup.y;
+ c.save();
+ line([x+1,y],[x+14,y-7],"#174f3f55",3);
+ line([x,y],[x,y-47],"#244d46",3.2);
+ line([x-.5,y-1],[x-.5,y-47],"#fff4d4",1.8);
+ const f=Math.sin(t*3.6)*1.8;
+ c.beginPath();c.moveTo(x+1,y-47);c.quadraticCurveTo(x+12,y-49+f,x+27,y-38+f);
+ c.quadraticCurveTo(x+15,y-38+f,x+1,y-30);c.closePath();c.fillStyle="#eb4e40";c.fill();c.strokeStyle="#b83b35";c.lineWidth=.8;c.stroke();
+ path([[x+1,y-47],[x+7,y-46],[x+5,y-33],[x+1,y-30]],"#ff7760");
+ dot(x,y-48,2.1,"#ffdf88");c.restore()
+}
+function wave(x,y,w,t){
+ c.save();c.translate(x,y+Math.sin(t)*2);c.globalAlpha=.54+.3*Math.sin(t*.8);
+ curve(-w/2,0,-w*.2,4,0,-1,"#dcf7df",1.8);
+ curve(0,-1,w*.25,3,w/2,-1,"#dcf7df",1.8);
+ line([-w*.23,4],[w*.16,4],"#c2f5e5",.9);c.restore()
+}
+function seaMotion(t){
+ for(let i=0;i<9;i++){
+  let x=i%2?388:12,y=137+i*41;
+  wave(x,y,16+5*Math.sin(i),t*1.65+i*2)
+ }
+ wave(222,91,35,t*1.7);wave(134,85,18,t*1.8+3);wave(307,515,36,t*1.4+1);
+ wave(84,512,27,t*1.35+4);wave(177,521,17,t*1.3+2);
+ for(let i=0;i<16;i++){
+  let a=t*.65+i*2.7,k=(a%4)/4;
+  let x=i%2?365:35,y=137+(i*57)%335,dir=i%2?1:-1;
+  c.save();c.globalAlpha=.55*Math.sin(k*PI);
+  curve(x+dir*(5+k*12),y-10,x+dir*(15+k*12),y,x+dir*(5+k*12),y+10,"#eefbe8",1.4);
+  dot(x+dir*(12+k*12),y+5,1.2,"#fffcef");c.restore()
+ }
+}
+function gull(t){
+ let x=206+Math.sin(t*.28)*64,y=53+Math.sin(t*.62)*5;
+ c.save();c.translate(x,y);c.rotate(Math.cos(t*.28)*.08);
+ const flap=Math.sin(t*3.2)*3;
+ curve(-14,-4+flap,-5,-7,0,1,"#315b63",2);
+ curve(0,1,5,-7,14,-4+flap,"#315b63",2);
+ curve(-13,-5+flap,-5,-8,0,0,"#fffbee",2);
+ curve(0,0,5,-8,13,-5+flap,"#fffbee",2);
+ c.restore()
+}
+function badge(){
+ c.save();
+ box(230,13,155,29,14.5,"#174b55e8");
+ dot(245,27.5,4,"#f7cd78");
+ label("GULL ROCK",258,27.8,10.6,"#fffae7",900,"left");
+ line([329,21],[329,34],"#7aaba9",1);
+ label("01",355,27.7,12,"#fff3c8",900);
+ c.restore()
+}
+let ball={x:tee.x,y:tee.y,vx:0,vy:0},angle=-.47,shots=0,state="aim",banks=0,contacts=0,drag=null,trail=[],time=0,missAt=0,winAt=0,particles=[],message="",last=0,acc=0;
+const speed=414,friction=128,rest=.91;
+const keySet=new Set();
+function setText(a,b){instruction.textContent=a;detail.textContent=b}
+function ready(retry=false){
+ state="aim";ball={x:tee.x,y:tee.y,vx:0,vy:0};banks=contacts=0;drag=null;trail=[];particles=[];foot.classList.remove("won");
+ if(retry)setText(message,"Adjust your aim and try again");
+ else setText("Drag to aim · Release to shoot","Or use the arrow keys and Space")
+}
+function reset(){
+ shots=0;shotsEl.textContent="0";angle=-.47;message="";keySet.clear();ready()
+}
+function shoot(){
+ if(state!=="aim")return;
+ state="roll";shots++;shotsEl.textContent=shots;
+ ball.vx=Math.cos(angle)*speed;ball.vy=Math.sin(angle)*speed;contacts=banks=0;drag=null;
+ setText("Rolling…","One cushion, then into the cup")
+}
+function miss(msg){
+ state="miss";message=msg;missAt=time;ball.vx=ball.vy=0;
+ setText(msg,"Ball returning to the tee…")
+}
+function won(){
+ state="won";winAt=time;ball.x=cup.x;ball.y=cup.y;ball.vx=ball.vy=0;
+ foot.classList.add("won");
+ for(let i=0;i<44;i++){
+  let a=rand()*TAU,v=35+rand()*100;
+  particles.push({x:cup.x,y:cup.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,color:["#ffdd78","#fff6d1","#ed6350","#9ce9cf"][i%4],r:1.6+rand()*2.2})
+ }
+}
+function collision(b){
+ let nx=0,ny=0,type="",depth=0;
+ const cx=clamp(b.x,L+corner,RIGHT-corner),cy=clamp(b.y,T+corner,B-corner);
+ let dx=b.x-cx,dy=b.y-cy,d=dist(dx,dy);
+ if(d>corner-R){
+  nx=-dx/d;ny=-dy/d;depth=d-(corner-R);type="rail"
+ }
+ const px=clamp(b.x,pier.x,pier.x+pier.w),py=clamp(b.y,pier.y,pier.y+pier.h);
+ dx=b.x-px;dy=b.y-py;d=dist(dx,dy);
+ if(d<R&&d>.00001){
+  nx=dx/d;ny=dy/d;depth=R-d;type="pier"
+ }
+ if(!type)return null;
+ b.x+=nx*(depth+.001);b.y+=ny*(depth+.001);
+ const vn=b.vx*nx+b.vy*ny;
+ if(vn>=0)return null;
+ b.vx=(b.vx-2*vn*nx)*rest;b.vy=(b.vy-2*vn*ny)*rest;
+ return {type,nx,ny}
+}
+function step(dt){
+ if(state!=="roll")return;
+ let v=dist(ball.vx,ball.vy);
+ if(v<2){miss("Just short!");return}
+ let k=Math.max(0,1-friction*dt/v);ball.vx*=k;ball.vy*=k;
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+ const hit=collision(ball);
+ if(hit){
+  contacts++;
+  if(hit.type==="pier"){miss("The pier got in the way");return}
+  banks++;
+  if(banks>1){miss("One bounce is all you need");return}
+  setText("Nice bank!","Now find the cup")
+ }
+ const dc=dist(ball.x-cup.x,ball.y-cup.y);
+ if(dc<10.2&&banks===1&&contacts===1){won();return}
+ if(dc<8&&banks===0){miss("Bank off a cushion first");return}
+ if(banks===1&&ball.y<cup.y-15&&ball.vy<0){miss("A little wide!");return}
+ if(banks===1&&ball.x<cup.x-17&&ball.vx<0){miss("So close!");return}
+ if(!trail.length||dist(ball.x-trail[trail.length-1].x,ball.y-trail[trail.length-1].y)>3)trail.push({x:ball.x,y:ball.y});
+ if(trail.length>12)trail.shift()
+}
+function preview(){
+ let b={x:tee.x,y:tee.y,vx:Math.cos(angle),vy:Math.sin(angle)},hit=null;
+ for(let i=0;i<900;i++){
+  b.x+=b.vx*.65;b.y+=b.vy*.65;
+  hit=collision(b);if(hit)break
+ }
+ if(!hit)return;
+ let x=b.x,y=b.y,blocked=hit.type==="pier";
+ const col=blocked?"#ffb58d":"#fff7d5";
+ c.save();
+ c.setLineDash([2.3,7]);c.lineDashOffset=-time*8;
+ line([tee.x,tee.y],[x,y],"#2358413d",3.6);
+ line([tee.x,tee.y],[x,y],col,2.25);c.setLineDash([]);
+ if(!blocked){
+  let end={...b};
+  for(let i=0;i<110;i++){
+   end.x+=end.vx;end.y+=end.vy;if(collision(end))break
+  }
+  c.setLineDash([3,6]);line([x,y],[end.x,end.y],"#fff8d5c9",2);c.setLineDash([]);
+  const a=Math.atan2(end.y-y,end.x-x);
+  c.save();c.translate(end.x,end.y);c.rotate(a);
+  path([[-7,-4],[0,0],[-7,4]],null,"#fff4ce",2,false);c.restore()
+ }
+ dot(x,y,10,blocked?"#b93d3950":"#fff2ae45");oval(x,y,7,7,null,col,1.5);dot(x,y,3.1,blocked?"#f68061":"#fff7d5");
+ if(blocked){
+  line([x-3,y-3],[x+3,y+3],"#833529",1.5);line([x+3,y-3],[x-3,y+3],"#833529",1.5)
+ }
+ const ax=tee.x+Math.cos(angle)*25,ay=tee.y+Math.sin(angle)*25;
+ c.translate(ax,ay);c.rotate(angle);
+ path([[-5,-5],[4,0],[-5,5]],null,"#fff9db",2.3,false);
+ c.restore();
+ if(drag){
+  oval(tee.x,tee.y,18,18,null,"#fffbe5a0",1.2);
+  dot(tee.x,tee.y,12,"#fffbe521")
+ }
+}
+function drawBall(){
+ if(state==="won")return;
+ if(state==="roll")trail.forEach((p,i)=>dot(p.x,p.y,1+i*.28,"rgba(255,253,215,"+(i*.025)+")"));
+ let x=ball.x,y=ball.y;
+ c.save();
+ if(state==="miss")c.globalAlpha=clamp(1-(time-missAt)*1.7,0,1);
+ oval(x+2,y+3.8,7.2,5.5,"#1c513e60");
+ let g=c.createRadialGradient(x-2.8,y-3.2,1,x,y,7.8);
+ g.addColorStop(0,"#ffffff");g.addColorStop(.57,"#fffdf1");g.addColorStop(1,"#b9cdbe");
+ oval(x,y,R,R,g,"#476e5a",.7);
+ dot(x+2.8,y+2,.7,"#b6c9c2");dot(x+.2,y+3.9,.6,"#b6c9c2");dot(x+4,y-.6,.5,"#b6c9c2");c.restore()
+}
+function hint(){
+ if(state!=="aim")return;
+ c.save();
+ box(75,350,134,27,13.5,"#174f47bc");
+ c.beginPath();c.moveTo(87,367);c.lineTo(94,360);c.lineTo(100,365);c.strokeStyle="#f7d27d";c.lineWidth=1.8;c.stroke();
+ path([[96,365],[100,365],[100,361]],null,"#f7d27d",1.6,false);
+ label("Bank once to sink it",151,364,10.3,"#fff6d8",800);
+ c.restore()
+}
+function result(){
+ const age=time-winAt;
+ if(!reduced&&age<1.7){
+  c.save();c.globalAlpha=clamp(1-age/1.7,0,1);
+  particles.forEach(p=>{
+   c.save();c.translate(p.x+p.vx*age,p.y+p.vy*age+90*age*age);c.rotate(age*5+p.r);box(-p.r,-1,p.r*2,2.5,1,p.color);c.restore()
+  });c.restore()
+ }
+ c.save();const f=reduced?1:clamp(age*5,0,1);c.globalAlpha=f;
+ c.translate(200,310+(1-f)*10);
+ box(-113,-47,226,100,22,"#163e4355");
+ box(-113,-51,226,100,22,"#fff6df","#f0d9a6",2);
+ label("GULL ROCK  ·  01",0,-29,10,"#6b8a7c",900);
+ label(shots===1?"Hole in one!":"Sunk it!",0,-3,26,"#1a514c",950);
+ label("One perfect bank · "+shots+(shots===1?" shot":" shots"),0,25,13,"#527e70",750);
+ c.restore()
+}
+function draw(t){
+ c.drawImage(water,0,0,W,H);seaMotion(t);gull(t);
+ c.drawImage(island,0,0,W,H);flag(t);badge();
+ if(state==="aim"){preview();hint()}
+ drawBall();
+ if(state==="won")result()
+}
+function coordinates(e){
+ let r=canvas.getBoundingClientRect();
+ return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}
+}
+function aimAt(p){
+ if(!drag)return;
+ let dx=p.x-tee.x,dy=p.y-tee.y;
+ if(drag.relative){
+  dx=p.x-drag.x;dy=p.y-drag.y;
+  if(dist(dx,dy)<5)return
+ }
+ if(dist(dx,dy)<8)return;
+ angle=Math.atan2(dy,dx);
+ drag.moved=true
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(state!=="aim"||drag||e.button!==0)return;
+ e.preventDefault();canvas.focus({preventScroll:true});
+ const p=coordinates(e);
+ drag={id:e.pointerId,x:p.x,y:p.y,relative:dist(p.x-tee.x,p.y-tee.y)<25,moved:false,old:angle};
+ canvas.setPointerCapture(e.pointerId);
+ if(!drag.relative)aimAt(p);
+ setText("Release to shoot","Aim for a single bounce around the pier")
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ e.preventDefault();aimAt(coordinates(e))
+});
+canvas.addEventListener("pointerup",e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ e.preventDefault();aimAt(coordinates(e));
+ if(drag.moved)shoot();
+ else{drag=null;setText("Drag to aim · Release to shoot","Or use the arrow keys and Space")}
+});
+function cancelDrag(){
+ if(drag){angle=drag.old;drag=null;setText("Drag to aim · Release to shoot","Or use the arrow keys and Space")}
+}
+canvas.addEventListener("pointercancel",cancelDrag);
+canvas.addEventListener("lostpointercapture",cancelDrag);
+window.addEventListener("keydown",e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.code==="KeyR"){reset();return}
+ if(e.code==="Escape"){cancelDrag();return}
+ if(e.code==="Space"&&e.target.tagName==="BUTTON")return;
+ if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))return;
+ e.preventDefault();
+ if(e.code==="Space"){
+  if(e.repeat)return;
+  if(state==="won"){reset();return}
+  if(state==="miss")ready(true);
+  if(state==="aim")shoot();
+  return
+ }
+ if(state!=="aim"||drag)return;
+ if(!keySet.has(e.code)){
+  angle+=(e.code==="ArrowUp"||e.code==="ArrowLeft"?-1:1)*.009;
+  keySet.add(e.code);setText("Press Space to shoot","Arrow keys fine-tune your aim")
+ }
+});
+window.addEventListener("keyup",e=>keySet.delete(e.code));
+window.addEventListener("blur",()=>{keySet.clear();cancelDrag()});
+document.getElementById("reset").addEventListener("click",()=>{reset();canvas.focus({preventScroll:true})});
+document.getElementById("again").addEventListener("click",()=>{reset();canvas.focus({preventScroll:true})});
+function frame(now){
+ const dt=last?Math.min(.05,(now-last)/1000):0;last=now;time+=dt;
+ if(state==="aim"&&!drag){
+  const direction=(keySet.has("ArrowDown")||keySet.has("ArrowRight")?1:0)-(keySet.has("ArrowUp")||keySet.has("ArrowLeft")?1:0);
+  angle+=direction*dt*.47
+ }
+ if(state==="roll"){
+  acc+=dt;
+  while(acc>=1/240){step(1/240);acc-=1/240}
+ }else acc=0;
+ if(state==="miss"&&time-missAt>.74)ready(true);
+ draw(reduced?0:time);
+ requestAnimationFrame(frame)
+}
+reset();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

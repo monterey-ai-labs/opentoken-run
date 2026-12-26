@@ -1,0 +1,17 @@
+{
+  "id": "1fe9f603-01fd-463e-a32e-2412c7d1ebd9",
+  "started": 1798306039622,
+  "ended": 1798306256244,
+  "model": "gpt-6.3-astra",
+  "provider": "Codex",
+  "budget": 20000,
+  "brief": "Make a one-hole bank-shot trainer. A golf ball must bounce off one cushion to get around a pier to the flag. Show the first bounce while aiming. Drag on a phone or use arrows and Space. Give it a beautiful little seaside course on a rocky island with a red lighthouse, a few breaking waves and a gull. Start playable at 320px wide. Include reset and unlimited retries. Silent, no external assets.",
+  "receipt": {
+    "input": 2455,
+    "read": 6784,
+    "output": 9026,
+    "write": 0,
+    "final": true,
+    "total": 18265
+  }
+}

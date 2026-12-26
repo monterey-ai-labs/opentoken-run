@@ -24,6 +24,8 @@ node open.mjs codex gull
 
 Gull Point used 21,650 tokens and Breakwater Bay used 98,155. Both had a target of 20,000. These numbers include cache reads. [See the original runs and checks](https://opentoken2.vercel.app/compare/checks).
 
+[Play a real run against Gull Point](https://opentoken2.vercel.app/compare?left=1fe9f603-01fd-463e-a32e-2412c7d1ebd9&right=starter-bank-gull). [See the resulting game and token breakdown](example/) when you’re done. We built both entries.
+
 ### Try the weekly challenge
 
 Build a fresh game with `open.mjs` and opt into public playtesting. After publication, share the **Try both games blind** link with players. Use the separate `#score` link to check eligibility and follow the vote against the original starter, even if you also played a rematch.
