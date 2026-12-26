@@ -24,6 +24,14 @@ node open.mjs codex gull
 
 Gull Point used 21,650 tokens and Breakwater Bay used 98,155. Both had a target of 20,000. These numbers include cache reads. [See the original runs and checks](https://opentoken2.vercel.app/compare/checks).
 
+### Try the weekly challenge
+
+Build a fresh game with `open.mjs` and opt into public playtesting. After publication, share the **Try both games blind** link with players. Use the separate `#score` link to check eligibility and follow the vote against the original starter, even if you also played a rematch.
+
+The goal is to win more than half of all votes from at least three ballots in one week, using fewer tokens than the starter. Ties and “neither” count toward the total. The terminal reports usage including cache reads. Beat 21,650 tokens for Gull Point or 98,155 for Breakwater Bay. Votes reset Monday UTC.
+
+Scorecards require a final count on a new, listed terminal run. A listed game stays in rotation for up to seven days. Terminal totals are self-reported, and a reported zero for cache reads may mean the app did not supply that detail.
+
 ### Improve an existing game
 
 Use `node solo.mjs` to choose an edit. This command gives your coding app the starter code. To add two-player mode to Breakwater Bay, run

@@ -22,8 +22,7 @@ const open = process.env.OPEN_GAME === '1'
 const op = open ? 'open-golf' : 'solo'
 const script = open ? 'open.mjs' : 'solo.mjs'
 const bundle = readFileSync(script)
-const starter = readFileSync('gull.html')
-const args = open ? ['codex', 'gull'] : ['codex', 'gull', 'line']
+const starter = (hole) => readFileSync(hole + '.html')
 const published = '12e24a51-91ec-451e-a513-9240e1b8a4f0'
 const before = '02e24a51-91ec-451e-a513-9240e1b8a4f0'
 const after = 'a2e24a51-91ec-451e-a513-9240e1b8a4f0'
@@ -43,7 +42,7 @@ const tty = String.raw`
 import errno, os, pty, re, select, signal, sys, time
 mode = os.environ['SCENARIO']
 questions = [(rb'Model > ', b'1'), (rb'Token target > ', b'35000'),
-             (rb'List for playtesting\? \[y/N\] ', b'y' if mode in ['interrupt','earlier'] else b'n'),
+             (rb'List for playtesting\? \[y/N\] ', b'y' if mode in ['interrupt','earlier','listed-bay'] else b'n'),
              (rb'Type "(publish \d{4})" to start, or press Enter to cancel > ', None)]
 if mode in ['malformed','extra']: questions = []
 if mode in ['save','decline','collision','stop-copy','deadline','outage']:
@@ -155,7 +154,8 @@ function intercept(id, opponent) {
     if (body.op === (fs.existsSync('open.mjs') ? 'open-golf' : 'solo')) {
       if (auth || job) blocked()
       fs.writeFileSync('proposal', JSON.stringify(body))
-      const previous = fs.readFileSync('gull.html', 'utf8') + (process.env.SCENARIO === 'tamper' ? ' ' : '')
+      const previous =
+        fs.readFileSync('starter.html', 'utf8') + (process.env.SCENARIO === 'tamper' ? ' ' : '')
       job = {
         id,
         once: true,
@@ -212,7 +212,7 @@ function intercept(id, opponent) {
   }
 }
 
-async function fakeCodex() {
+async function fakeCodex(total) {
   const fs = require('node:fs')
   const dir = process.env.HOME + '/../'
   const args = process.argv.slice(2)
@@ -232,7 +232,7 @@ async function fakeCodex() {
   let input = ''
   process.stdin.setEncoding('utf8')
   for await (const chunk of process.stdin) input += chunk
-  const previous = fs.readFileSync(dir + 'gull.html', 'utf8')
+  const previous = fs.readFileSync(dir + 'starter.html', 'utf8')
   const creating = fs.existsSync(dir + 'open.mjs')
   if (
     input.includes('IGNORE_THIS_REMOTE_MARKER') ||
@@ -256,7 +256,7 @@ async function fakeCodex() {
   console.log(
     JSON.stringify({
       type: 'turn.completed',
-      usage: { input_tokens: 31, cached_input_tokens: 8, output_tokens: 30 },
+      usage: { input_tokens: total - 30, cached_input_tokens: 8, output_tokens: 30 },
     }),
   )
 }
@@ -280,6 +280,7 @@ for (const scenario of [
   'stop-copy',
   'stop-retry',
   'interrupt',
+  ...(open ? ['listed-bay'] : []),
   ...Object.keys(rematches),
 ]) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ot-solo-')))
@@ -294,14 +295,19 @@ for (const scenario of [
       TERM: 'xterm',
     }
     for (const path of [env.HOME, env.PATH, env.TMPDIR]) mkdirSync(path)
+    const bay = scenario === 'listed-bay'
+    const hole = bay ? 'bay' : 'gull'
+    const args = open ? ['codex', hole] : ['codex', 'gull', 'line']
+    // Matching the original exactly, including cache reads, is not a win.
+    const total = bay ? 98155 : 61
     put(script, bundle)
-    put('gull.html', starter)
+    put('starter.html', starter(hole))
     put('events', '')
     if (['interrupt', 'key', 'secret'].includes(scenario)) put(scenario, '')
     const flags = rematches[scenario] || []
     const opponent = flags[1]
     put('transport.cjs', '(' + intercept.toString() + ')(...' + JSON.stringify([published, opponent]) + ')')
-    put('bin/codex', '#!' + process.execPath + '\n(' + fakeCodex.toString() + ')()', 0o700)
+    put('bin/codex', '#!' + process.execPath + '\n(' + fakeCodex.toString() + ')(' + total + ')', 0o700)
     put('bin/claude', '#!' + process.execPath + '\nprocess.exit(1)', 0o700)
     const command = [
       process.execPath,
@@ -335,6 +341,8 @@ for (const scenario of [
     const output = stripVTControlCharacters(res.stdout + res.stderr).replaceAll('\r', '')
     assert.equal(res.signal, null, scenario)
     assert.doesNotMatch(output, /A{43}|IGNORE_THIS_REMOTE_MARKER|Traceback|#workspace=/)
+    const score = bay || scenario === 'earlier'
+    if (!score) assert.doesNotMatch(output, /#score|Weekly challenge/)
     const events = get('events').trim().split('\n').filter(Boolean)
     if (pipe) {
       assert.equal(res.status, 1)
@@ -357,7 +365,7 @@ for (const scenario of [
     } else assert.doesNotMatch(output, /Blind rematch/)
     const model = output.match(/\[1\] (gpt-[a-z0-9.-]+)/)?.[1]
     assert.ok(model)
-    assert.match(output, /Gull Point/)
+    assert.match(output, bay ? /Breakwater Bay/ : /Gull Point/)
     assert.match(output, /35,000 token target/)
     assert.equal(output.match(/Type "publish \d{4}"/g)?.length, 1)
     if (['cancel', 'wrong', 'abort'].includes(scenario)) {
@@ -375,12 +383,12 @@ for (const scenario of [
     assert.deepEqual(JSON.parse(get('proposal')), {
       op,
       provider: 'codex',
-      hole: 'gull',
+      hole,
       ...(open ? {} : { change: 'line' }),
       amount: 35000,
       model,
       approved: true,
-      listForTesting: ['interrupt', 'earlier'].includes(scenario),
+      listForTesting: score || scenario === 'interrupt',
     })
     const first = ['approved', op, 'next']
     if (scenario === 'tamper') {
@@ -452,19 +460,37 @@ for (const scenario of [
       const done = JSON.parse(get('finish'))
       assert.equal(done.model, model)
       assert.equal(done.source, '<!doctype html><html>Isolated result</html>')
-      assert.deepEqual(done.receipt, { input: 23, read: 8, output: 30, write: 0, total: 61, final: true })
-      assert.match(output, /61 tokens reported/)
+      assert.deepEqual(done.receipt, {
+        input: total - 38,
+        read: 8,
+        output: 30,
+        write: 0,
+        total,
+        final: true,
+      })
+      assert.ok(output.includes(total + ' tokens reported'))
       assert.ok(output.includes('/room/tiny-golf/build/' + done.job))
       assert.equal(done.job, published)
       const link = (left, right) => 'https://opentoken2.vercel.app/compare?left=' + left + '&right=' + right
-      const urls = [link(published, 'starter-bank-gull')]
+      const urls = [link(published, 'starter-bank-' + hole)]
+      assert.ok(output.includes('Try both games blind\n' + urls[0]))
       if (scenario === 'earlier') urls.push(link(before, published))
       if (scenario === 'later') urls.push(link(published, after))
-      assert.deepEqual(output.match(/https:\/\/\S+\/compare\?\S+/g), urls)
       if (urls.length > 1) {
         assert.ok(output.indexOf(urls[1]) > output.indexOf('Public game and receipt'))
         assert.match(output, /use the official starter link above/)
       }
+      if (score) {
+        urls.push(urls[0] + '#score')
+        const heading = 'Weekly challenge against ' + (bay ? 'Breakwater Bay' : 'Gull Point')
+        assert.ok(output.indexOf(heading) > output.indexOf('Try both games blind'))
+        assert.match(output, /more than half of all votes this week, with at least 3 ballots/)
+        assert.ok(output.includes('Use fewer than ' + (bay ? '98,155' : '21,650') + ' tokens'))
+        assert.match(output, /Terminal counts include cache reads/)
+        assert.equal(output.includes('did not beat the starter'), bay)
+        assert.ok(output.includes('Check eligibility and this week’s score\n' + urls.at(-1)))
+      }
+      assert.deepEqual(output.match(/https:\/\/\S+\/compare\?\S+/g), urls)
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })

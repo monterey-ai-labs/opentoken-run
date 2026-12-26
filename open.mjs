@@ -651,6 +651,18 @@ function rematch(id) {
   console.log("Blind rematch\n" + site + "/compare?left=" + left + "&right=" + right);
   console.log("If the other game is unavailable, use the official starter link above.");
 }
+function weeklyChallenge(hole, tokens, left, right) {
+  const [starter, limit] = hole === "gull" ? ["Gull Point", 21650] : ["Breakwater Bay", 98155];
+  const score = site + "/compare?left=" + left + "&right=" + right + "#score";
+  console.log("Weekly challenge against " + starter);
+  console.log("Win more than half of all votes this week, with at least 3 ballots.");
+  console.log(
+    "Use fewer than " + limit.toLocaleString("en-US") + " tokens. Terminal counts include cache reads."
+  );
+  if (Number.isSafeInteger(tokens) && tokens >= limit)
+    console.log("This run did not beat the starter\u2019s token count.");
+  console.log("Check eligibility and this week\u2019s score\n" + score);
+}
 async function run() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     return fail("Open an interactive terminal to review and approve one build.");
@@ -725,6 +737,7 @@ async function run() {
     console.log("Public game and receipt\n" + page);
     console.log("Try both games blind\n" + site + "/compare?left=" + left + "&right=" + right);
     rematch(id);
+    body.listForTesting && weeklyChallenge(hole, tokens, left, right);
   } finally {
     await request({ op: "leave", ...signal.aborted ? { cancel: true } : {} }, token).catch(() => {
     });
