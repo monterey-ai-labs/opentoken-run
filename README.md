@@ -16,13 +16,13 @@ node open.mjs
 
 ### Play the Tiny Golf Open
 
-[Read the request](https://opentoken2.vercel.app/compare#enter). Use `node open.mjs` to choose an app and opponent. The opponent is the game people compare yours against. Your coding app gets a blank file, the original request and instructions for making a single offline page. It never gets the opponent’s code. You can also start directly with an app and opponent.
+[Read the request](https://opentoken2.vercel.app/compare/enter). Use `node open.mjs` to choose an app and opponent. The opponent is the game people compare yours against. Your coding app gets a blank file, the original request and instructions for making a single offline page. It never gets the opponent’s code. You can also start directly with an app and opponent.
 
 ```sh
 node open.mjs codex gull
 ```
 
-Gull Point used 21,650 tokens and Breakwater Bay used 98,155. Both had a target of 20,000. These numbers include cache reads. [See the original runs and checks](https://opentoken2.vercel.app/compare#checks).
+Gull Point used 21,650 tokens and Breakwater Bay used 98,155. Both had a target of 20,000. These numbers include cache reads. [See the original runs and checks](https://opentoken2.vercel.app/compare/checks).
 
 ### Improve an existing game
 
@@ -38,7 +38,7 @@ node solo.mjs claude bay match
 
 ## Before the build starts
 
-For either command, you choose the model, token target and whether to list the result for [public playtesting](https://opentoken2.vercel.app/compare#open). Read the exact request, then enter the confirmation phrase to start or press Enter to cancel. No unattended approvals.
+For either command, you choose the model, token target and whether to list the result for [public playtesting](https://opentoken2.vercel.app/compare/open). Read the exact request, then enter the confirmation phrase to start or press Enter to cancel. No unattended approvals.
 
 ## What leaves the computer
 
