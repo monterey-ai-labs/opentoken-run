@@ -1,3 +1,26 @@
+// workspace/solo-progress.js
+function progressDisplay(provider, start, write) {
+  const app = provider === "codex" ? "Codex" : "Claude Code";
+  let next = start + 15e3;
+  let last = 0;
+  return (now, receipt, ack) => {
+    if (ack?.stop !== false || ack.limit || receipt?.final) return;
+    const total = receipt?.total;
+    if (Number.isSafeInteger(total) && total > last) {
+      last = total;
+      write(last + " tokens so far");
+      next = now + 6e4;
+      return;
+    }
+    if (!Number.isFinite(now) || now < next) return;
+    const seconds = Math.floor((now - start) / 1e3);
+    const time = seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + seconds % 60 + "s";
+    const detail = last ? "Waiting for the next update from " + app + "." : app + " may report token usage only at the end.";
+    write(time + " elapsed \xB7 OpenToken just replied. " + detail);
+    next = now + 6e4;
+  };
+}
+
 // workspace/solo-start.js
 import { randomInt as randomInt2 } from "node:crypto";
 import { lstat, mkdtemp as mkdtemp2, realpath, rm as rm2 } from "node:fs/promises";
@@ -711,15 +734,12 @@ async function run() {
     const page = site + "/room/tiny-golf/build/" + id;
     const settings = { provider, cli: provider, executable: fileURLToPath(import.meta.url), signal };
     console.log("Building once. Press Ctrl+C to stop.\nResult link once finished\n" + page);
-    let last;
+    const show = progressDisplay(provider, performance.now(), (line) => console.log(line));
     const result = await build(job, settings, async ({ receipt, model }) => {
       const sent = performance.now();
       const ack2 = await request({ op: "progress", job: id, receipt, model }, token);
       seen = sent;
-      if (receipt?.total && last !== receipt.total) {
-        last = receipt.total;
-        console.log(last + " tokens so far");
-      }
+      if (!signal.aborted) show(performance.now(), receipt, ack2);
       return ack2;
     }).catch(() => ({ error: "interrupted" }));
     signal.throwIfAborted();
