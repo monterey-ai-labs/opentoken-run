@@ -62,6 +62,8 @@ Each link works while both games are available. You also get a comparison agains
 
 ## Build a standalone prototype
 
+On a phone, [choose one of the five projects below](https://opentoken2.vercel.app/start#build) and select **Use my app**. Review the request in ChatGPT or Claude, send it on your plan, then bring the HTML back to try it privately. You can publish a link when you’re ready. Only terminal builds report token usage to OpenToken.
+
 Choose a starter request below and inspect [preset.mjs](preset.mjs) before running it. OpenToken starts with a blank file and publishes a separate prototype and usage receipt as a guest. The original project and its repository stay unchanged. The terminal asks for your model, token target and explicit approval. Press Enter at the confirmation prompt to cancel.
 
 | Project | Request | Command |
