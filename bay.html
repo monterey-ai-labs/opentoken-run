@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Tiny Golf · Breakwater Bay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse,#50d7ce,#17b6c4 66%,#109eb6);color:#073f50;font-family:system-ui,sans-serif;user-select:none}
+main{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+svg{display:block;width:100%;height:100%}
+#sea{position:absolute;inset:0}
+#scene{position:absolute;top:62px;height:calc(100% - 158px);overflow:visible}
+header,footer{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center}
+header{top:16px;width:min(92%,1100px);color:white;gap:16px;pointer-events:none}
+h1{font-size:clamp(25px,4vw,39px);font-weight:1000;font-style:italic;letter-spacing:-.065em;text-shadow:0 3px #097f99;margin:0;line-height:1}
+small{font-weight:800;font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+#bay{border-left:1px solid #ffffff70;padding-left:16px}
+#attempt{margin-left:auto}
+button{pointer-events:auto;cursor:pointer;border:none;background:#e5eee4;color:inherit;font:inherit;font-weight:800;border-radius:13px;height:40px;min-width:38px;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:hover{filter:brightness(1.05)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd651}
+#reset{background:#00607866;color:white;width:41px;padding:9px;border:1px solid #ffffff55;border-radius:50%}
+footer{bottom:17px;gap:14px;background:#fffbed;border-radius:23px;padding:11px;box-shadow:0 5px #08788877,0 12px 30px #04678155;white-space:nowrap}
+.aim{display:flex;align-items:center;gap:5px}
+.read{display:grid;text-align:center;width:60px;line-height:1.18}
+footer small{font-size:10px;color:#51736f}
+b{font-size:17px;font-variant-numeric:tabular-nums}
+.aim button{font-size:23px;line-height:1}
+label{display:flex;align-items:center;gap:5px}
+input{appearance:none;width:135px;height:10px;background:linear-gradient(to right,#16ac87 var(--p),#d5e6db var(--p));border-radius:9px;cursor:pointer;margin:0 7px}
+input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border:3px solid white;background:#065362;border-radius:50%;box-shadow:0 1px 4px #073f5066}
+#go{background:#ff5942;box-shadow:0 3px #c83728;color:white;font-weight:900;font-size:17px;height:47px;width:130px;letter-spacing:.02em;margin-bottom:3px}
+#hint{position:absolute;bottom:98px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;color:white;text-shadow:0 1px 3px #00677e}
+#toast{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);background:#073f50ed;color:white;text-align:center;border-radius:20px;padding:14px 24px;font-weight:800;white-space:nowrap;pointer-events:none;font-size:19px}
+#toast span{display:block;font-size:13px;color:#a3ecdb;margin-top:4px}
+.wave{animation:surf 3s ease-in-out infinite alternate}
+@keyframes surf{to{transform:translate(4px,-6px);opacity:.35}}
+@media(max-width:600px){
+#bay{display:none}header{gap:10px;top:12px}
+footer{width:94%;gap:7px;padding:9px;justify-content:space-between}
+.aim{gap:0}.aim button{min-width:30px;padding:0}.read{width:44px}b{font-size:14px}footer small{font-size:9px}
+label{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:6px;justify-items:center;flex:1}label .read{display:flex;align-items:center;justify-content:center;gap:4px;width:auto}
+input{width:90%;min-width:62px;margin:0}#go{width:26%;font-size:14px}
+#hint{font-size:11px;bottom:96px}
+}
+@media(max-height:500px){header{top:6px}footer{bottom:5px;padding:6px}#scene{top:36px;height:calc(100% - 102px)}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){.wave{animation:none}}
+</style>
+</head>
+<body>
+<main id="water" aria-label="Drag anywhere on the course toward the cushion to aim">
+<svg id="sea" aria-hidden="true"><defs><pattern id="ripples" width="242" height="137" patternUnits="userSpaceOnUse">
+<path d="M7 28q13 -4 26 0t22 0M122 88q21 4 44 -1M192 19h11M66 116h8M87 59h4" fill="none" stroke="#d3ffef" stroke-width="3" opacity=".32" stroke-linecap="round"/>
+<path d="M18 83h26m128 -38h15M90 14h11m99 107h32" stroke="#007999" stroke-width="5" opacity=".14" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#ripples)"/></svg>
+<svg id="scene" viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="grass" width="92" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+<rect width="92" height="92" fill="#86db74"/><rect width="46" height="92" fill="#94e37b"/>
+<path d="M11 18l2 3 2 -4M58 65l3 3 2 -4" stroke="#4bbc62" opacity=".28" fill="none" stroke-width="2"/></pattern>
+<linearGradient id="tower"><stop stop-color="#fffef1"/><stop offset=".6" stop-color="#fff7d9"/><stop offset=".61" stop-color="#d0dcd1"/><stop offset="1" stop-color="#9cb9b9"/></linearGradient>
+<g id="breaker" stroke-linecap="round" fill="none"><path d="M0 0q15 -10 32 -4t29 -2m9 -2h4" stroke="#baffef" stroke-width="5"/><path d="M9 7q8 -4 18 -2" stroke="white" stroke-width="3"/></g>
+<g id="bird"><path d="M-26 -8Q-11 -13 0 0Q9 -14 26 -9Q10 -8 0 7Q-13 -8 -26 -8" fill="#fffef3" stroke="#126078" stroke-width="1.6" stroke-linejoin="round"/></g>
+</defs>
+<g id="world">
+<g id="shore"></g>
+<rect x="105" y="90" width="690" height="330" rx="91" fill="#195051" stroke="#193e4b" stroke-width="7"/>
+<rect x="105" y="80" width="690" height="330" rx="91" fill="#4eac59" stroke="#21614b" stroke-width="5"/>
+<rect x="113" y="88" width="674" height="314" rx="83" fill="#bef180"/>
+<rect x="123" y="98" width="654" height="294" rx="73" fill="#216747" stroke="#fff2bc" stroke-width="5"/>
+<rect x="130" y="105" width="640" height="280" rx="66" fill="url(#grass)"/>
+<path d="M208 105H692" stroke="#238e52" opacity=".4" stroke-width="9"/>
+<path d="M405 397V245Q405 228 422 228H486Q503 228 503 245V397" fill="#265e45" opacity=".36"/>
+<path d="M410 410V230H490V410" stroke="#573d33" stroke-width="8" fill="#97603f"/>
+<g id="pier"></g>
+<circle cx="235" cy="310" r="27" stroke="white" stroke-opacity=".6" stroke-width="2" fill="none" stroke-dasharray="5 6"/>
+<g id="pin"><ellipse rx="23" ry="12" fill="#469951"/><ellipse rx="16" ry="10" fill="#173c39" stroke="#efffbe" stroke-width="3"/>
+<path d="M0 0L34 9" stroke="#236c43" opacity=".35" stroke-width="5"/>
+<path d="M0 0V-96" stroke="#244856" stroke-width="6"/><path d="M0 -7V-95" stroke="#fffadf" stroke-width="3"/>
+<path d="M2 -94Q25 -101 51 -77L2 -61Z" fill="#ff4837" stroke="#c6312f" stroke-width="2"/><circle cy="-98" r="5" fill="#ffce49"/></g>
+<g id="light">
+<ellipse rx="55" ry="15" fill="#193f4a" opacity=".4"/>
+<path d="M-41 0L-34 -14H34L41 0Q0 15 -41 0" fill="#284756"/>
+<path d="M-32 -10L-21 -104H21L32 -10Q0 0 -32 -10" fill="url(#tower)" stroke="#274652" stroke-width="3"/>
+<path d="M-28 -42L-25 -68Q0 -61 25 -68L28 -42Q0 -34 -28 -42" fill="#ff5038"/>
+<path d="M6 -38L6 -64L25 -68L28 -42Z" fill="#c72c30"/>
+<path d="M-10 -6V-24a10 10 0 0 1 20 0V-6" fill="#183949"/>
+<rect x="-5" y="-88" width="10" height="16" rx="5" fill="#1b4653"/>
+<path d="M-22 -99V-130H22V-99" fill="#ffc447" stroke="#1c4050" stroke-width="5"/>
+<path d="M-9 -128V-104M9 -128V-104" stroke="#fff5ae" stroke-width="6"/>
+<path d="M-34 -107H34L26 -95H-26Z" fill="#193849"/>
+<path d="M-32 -107V-119H32V-107M0 -146V-156" fill="none" stroke="#183e50" stroke-width="3"/>
+<path d="M-30 -130Q0 -168 30 -130Z" fill="#ff4935" stroke="#193948" stroke-width="3"/>
+<circle cy="-155" r="4" fill="#ffce40"/>
+</g>
+<g id="gulls"><use href="#bird" transform="rotate(-11)"/><use href="#bird" transform="translate(44 21) scale(.57) rotate(14)"/></g>
+<g id="guide" stroke-linecap="round" fill="none">
+<path id="under" stroke="#165744" opacity=".38" stroke-width="7"/>
+<path id="line" stroke="white" stroke-width="4" stroke-dasharray="2 11"/>
+<circle id="hit" r="11" stroke="#fff" stroke-width="3" fill="#ffb632"/>
+<circle id="end" r="6" fill="white"/></g>
+<g id="ball"><ellipse cy="6" rx="13" ry="10" fill="#225f45" opacity=".46"/><circle r="11" fill="#cee0dc" stroke="#28564b" stroke-width="1.5"/><circle cy="-2" r="9" fill="white"/><path d="M3 4h1M6 1h1" stroke="#c8dcd9" stroke-width="2"/></g>
+</g></svg>
+</main>
+<header><h1>Tiny Golf</h1><small id="bay">Breakwater Bay</small><small id="attempt">Shots · 0</small><button id="reset" aria-label="Reset hole" title="Reset hole"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.8 8M4 4v6h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button></header>
+<div id="toast" role="status" hidden></div>
+<div id="hint"></div>
+<footer>
+<div class="aim"><button id="left" aria-label="Aim counterclockwise">‹</button><div class="read"><small>Aim</small><b id="angle"></b></div><button id="right" aria-label="Aim clockwise">›</button></div>
+<label><span class="read"><small>Power</small><b id="power"></b></span><input id="range" aria-label="Shot power" type="range" min="20" max="100" value="72"></label>
+<button id="go">Putt ↗</button>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+let seed=45;
+function rand(){return (seed=seed*16807%2147483647)/2147483647}
+let rocks='',foam='',boards='';
+for(let i=0;i<94;i++){
+ let t=i*Math.PI/47,c=Math.cos(t),s=Math.sin(t),x=450+347*Math.sign(c)*Math.pow(Math.abs(c),.56),y=247+171*Math.sign(s)*Math.pow(Math.abs(s),.56),r=16+rand()*19;
+ x+=rand()*20-10;y+=rand()*17-8;
+ foam+='<circle cx="'+x+'" cy="'+y+'" r="'+(r+10)+'"/>';
+ rocks+='<g transform="translate('+x+' '+y+') scale('+r/25+')"><path d="M-27 3L-16 -17L16 -19L28 -4L23 16L4 27L-22 18Z" fill="#244e5d"/><path d="M-27 -4L-15 -20L14 -23L28 -8L16 9L-9 13L-26 7Z" fill="'+['#65828a','#486877','#799397'][i%3]+'"/><path d="M-26 -4L-15 -20L14 -23L4 -14Z" fill="#aec2b5"/></g>';
+}
+$('shore').innerHTML='<g fill="#9bf0d8" stroke="#d2fff1" stroke-width="4">'+foam+'</g>'+rocks+'<rect x="95" y="73" width="710" height="350" rx="105" fill="#ffda8d" stroke="#dd9e63" stroke-width="5"/>'+[[2,167,-24],[10,339,14],[801,104,18],[808,377,-18],[563,462,0],[310,31,0]].map(([x,y,a],i)=>'<g transform="translate('+x+' '+y+') rotate('+a+')"><use class="wave" href="#breaker" style="animation-delay:-'+i*.74+'s"/></g>').join('');
+for(let i=0;i<12;i++)boards+='<g transform="translate(408 '+(228+i*16)+')"><rect width="84" height="15" rx="2" fill="'+['#edaa62','#f9be79','#e9a061'][i%3]+'" stroke="#945336"/><path d="M16 6h29m5 4h16" stroke="#b87344" opacity=".5"/><path d="M7 7h2m66 0h2" stroke="#734830" stroke-width="3"/></g>';
+for(let x of [411,489])for(let y of [231,321,413])boards+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="#623f34"/><circle cx="'+x+'" cy="'+(y-4)+'" r="9" fill="#ffcd88" stroke="#8b533a" stroke-width="2"/>';
+$('pier').innerHTML=boards;
+let vertical=false,angle=46,shots=0,state='ready',frame,drag=null;
+const ball=$('ball'),guide=$('guide'),range=$('range'),go=$('go');
+function layout(){
+ vertical=$('scene').clientHeight>$('scene').clientWidth*1.12;
+ $('scene').setAttribute('viewBox',vertical?'0 0 490 900':'0 0 900 480');
+ $('world').setAttribute('transform',vertical?'translate(0 900) rotate(-90)':'translate(0 0)');
+ for(let [id,x,y] of [['pin',665,310],['light',vertical?150:139,vertical?94:163],['gulls',vertical?760:765,vertical?409:38]]){
+ $(id).setAttribute('transform','translate('+x+' '+y+') rotate('+(vertical?90:0)+')')}
+ $('hint').textContent=matchMedia('(pointer:coarse)').matches?'Drag to aim · Bank once past the pier':'Bank once past the pier  ·  Drag or ↑ ↓ ← →  ·  Space to putt';
+ go.textContent=state==='won'?'Replay':state==='miss'?'Retry':state==='moving'?'Rolling…':vertical?'Putt ↖':'Putt ↗';
+}
+function clamp(n,a,b){return Math.min(b,Math.max(a,n))}
+function trace(){
+ let x=235,y=310,vx=Math.cos(angle*Math.PI/180),vy=-Math.sin(angle*Math.PI/180),total=+range.value*10,bank=null,path=[[x,y]],reason='Stopped short',won=false;
+ for(let i=1;i<=total;i++){
+ let nx=x+vx,ny=y+vy;
+ let dx=nx-clamp(nx,196,704),dy=ny-clamp(ny,171,319),d=Math.hypot(dx,dy);
+ if(d>55){
+ if(bank){reason='Second bounce';break}
+ bank=[x,y];dx/=d;dy/=d;
+ let dot=vx*dx+vy*dy;
+ vx-=2*dot*dx;vy-=2*dot*dy;nx=x+vx;ny=y+vy;
+ }
+ if(nx>=390&&nx<=510&&ny>=211){reason='Hit the pier';break}
+ x=nx;y=ny;path.push([x,y]);
+ if(Math.hypot(x-665,y-310)<15&&bank){
+ if(total-i>220){reason='Too fast';break}
+ won=true;path.push([665,310]);break;
+ }
+ }
+ if(!won&&reason==='Stopped short'&&total>590)reason='Off target';
+ return {path,bank,won,reason,total}
+}
+function place([x,y],scale=1){ball.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')')}
+function dot(id,p){$(id).setAttribute('cx',p[0]);$(id).setAttribute('cy',p[1])}
+function ready(){
+ cancelAnimationFrame(frame);state='ready';$('toast').hidden=true;range.disabled=false;
+ guide.style.display='';place([235,310]);layout();
+ $('attempt').textContent='Shots · '+shots;
+ $('angle').textContent=angle+'°';$('power').textContent=range.value+'%';range.style.setProperty('--p',(range.value-20)*1.25+'%');
+ let {path,bank}=trace(),end=path[path.length-1],p='M235 310'+(bank?'L'+bank:'')+'L'+end;
+ $('line').setAttribute('d',p);$('under').setAttribute('d',p);
+ $('hit').style.display=bank?'':'none';if(bank)dot('hit',bank);
+ dot('end',end);
+}
+function putt(){
+ if(state==='moving')return;
+ if(state!=='ready'){if(state==='won'){shots=0;angle=46;range.value=72}ready();return}
+ let {path,won,reason,total}=trace(),start=performance.now();
+ state='moving';drag=null;shots++;range.disabled=true;guide.style.display='none';layout();$('attempt').textContent='Shots · '+shots;
+ function tick(now){
+ let t=clamp((now-start)/(Math.sqrt(total)*54),0,1),i=Math.floor(total*t*(2-t));
+ place(path[Math.min(path.length-1,i)]);
+ if(i<path.length-1&&t<1){frame=requestAnimationFrame(tick);return}
+ state=won?'won':'miss';range.disabled=won;
+ if(won)place([665,310],.42);
+ $('toast').innerHTML=won?'In the cup!<span>One bank · '+shots+(shots===1?' shot':' shots')+'</span>':reason+'<span>'+(reason==='Too fast'?'Use less power':reason==='Stopped short'?'Add a little power':angle>43?'Try a smaller angle':'Try a larger angle')+'</span>';
+ $('toast').hidden=false;layout();
+ }
+ frame=requestAnimationFrame(tick);
+}
+function adjust(a,p=0){
+ if(state==='moving'||state==='won')return;
+ angle=clamp(Math.round(a),-12,90);range.value=+range.value+p;ready()
+}
+$('water').onpointerdown=e=>{
+ if(state==='moving'||state==='won'||!e.isPrimary)return;
+ drag=e.pointerId;$('water').setPointerCapture(drag);aim(e)
+};
+function aim(e){
+ if(e.pointerId!==drag)return;
+ let pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('world').getScreenCTM().inverse());
+ if(Math.hypot(pt.x-235,pt.y-310)>18)adjust(Math.atan2(310-pt.y,pt.x-235)*180/Math.PI)
+}
+$('water').onpointermove=aim;
+$('water').onlostpointercapture=()=>drag=null;
+$('left').onclick=()=>adjust(angle+1);
+$('right').onclick=()=>adjust(angle-1);
+range.oninput=()=>adjust(angle);
+go.onclick=putt;
+$('reset').onclick=()=>{drag=null;shots=0;angle=46;range.value=72;ready()};
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)putt();return}
+ let v={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,2],ArrowDown:[0,-2]}[e.key];
+ if(v){e.preventDefault();adjust(angle+v[0],v[1])}
+});
+window.addEventListener('resize',layout);
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tiny Golf · Gull Point</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#123d42;--cream:#fff9e7;--red:#ef503b}
+body{margin:0;background:#168b98;color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ffdf75;outline-offset:4px}
+button:active{transform:translateY(2px)}
+main{height:100vh;height:100dvh;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#65c5ba 0,#37acac 40%,#148b9b 78%,#107c90 100%)}
+#ocean{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none;cursor:crosshair;outline:none}
+#scene:focus-visible{outline:none}
+header{position:absolute;top:24px;left:30px;right:30px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;color:var(--cream);text-shadow:0 2px 0 #0d647c55}
+.brand svg{width:36px;height:40px}
+h1{font-size:27px;letter-spacing:-1.5px;line-height:1;margin:0;font-weight:950}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.brand .eyebrow{margin-top:5px;color:#d1f5e9}
+#reset{pointer-events:auto;background:#fff9e7;color:#19464a;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;box-shadow:0 3px 0 #13576655}
+#reset svg{width:23px;height:23px}
+.panel{position:absolute;left:clamp(24px,5vw,90px);top:46%;transform:translateY(-50%);width:192px;color:var(--cream);pointer-events:none}
+.panel .eyebrow{color:#cbf7e6}
+h2{font-family:Georgia,serif;font-size:clamp(36px,4vw,58px);letter-spacing:-2.5px;line-height:.98;margin:10px 0 14px;font-weight:normal}
+.rule{font-size:14px;line-height:1.5;margin:0 0 23px;max-width:170px}
+.stats{display:flex;gap:24px}
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat strong{font-size:26px;font-weight:850;font-variant-numeric:tabular-nums}
+.stat span{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;color:#d2f6e8}
+.controls{position:absolute;right:clamp(24px,5vw,90px);width:190px;bottom:36px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#status{font-weight:750;font-size:14px;color:#fff9e7;text-align:center;line-height:1.4;min-height:40px;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.aim{display:flex;align-items:center;justify-content:space-between;background:#10586598;border:1px solid #d4fff13d;border-radius:18px;padding:5px;color:var(--cream)}
+.aim button{display:grid;place-items:center;background:#ffffff18;border-radius:13px;width:44px;height:40px;color:var(--cream)}
+.aim button svg{width:20px;height:20px}
+.angle{text-align:center;font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+.angle small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:#b5eddf}
+#shoot{background:#ffde72;border-radius:18px;padding:14px 18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:950;font-size:18px;box-shadow:0 4px 0 #d9a745,0 7px 14px #10536133}
+#shoot svg{width:22px;height:22px}
+#shoot:disabled,.aim button:disabled{opacity:.6;cursor:default}
+.hint{text-align:center;color:#d5f5ef;font-size:11px;font-weight:650;line-height:1.5}
+#toast{position:absolute;top:7%;left:50%;transform:translate(-50%,-8px);opacity:0;background:#fff9e7;color:#16484b;white-space:nowrap;border-radius:30px;padding:10px 19px;font-size:14px;font-weight:850;box-shadow:0 5px 12px #17556633;pointer-events:none;transition:.2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#celebrate{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti{position:absolute;animation:fall 1.4s ease-out forwards;width:7px;height:12px;border-radius:2px}
+@keyframes fall{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.foam{animation:breakers 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.foam2{animation-delay:-2.2s}
+@keyframes breakers{0%,100%{opacity:.36;transform:translate(0,2px) scale(.98)}50%{opacity:.95;transform:translate(0,-2px) scale(1.02)}}
+#gull{animation:float 6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(8px,-7px) rotate(3deg)}}
+#flagcloth{animation:flag 2s ease-in-out infinite;transform-origin:231px 65px}
+@keyframes flag{50%{transform:skewY(4deg) scaleX(.92)}}
+#dash{animation:running 1.4s linear infinite}
+@keyframes running{to{stroke-dashoffset:-20}}
+#ripple{animation:pulse 2s ease-out infinite;transform-origin:0 0}
+@keyframes pulse{0%{transform:scale(.75);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+@media(max-width:800px){
+header{top:14px;left:17px;right:17px}
+.brand{gap:7px}.brand svg{width:28px;height:34px}h1{font-size:23px}.brand .eyebrow{font-size:9px;letter-spacing:1.5px;margin-top:3px}
+#reset{width:39px;height:39px}
+.panel{top:18px;left:auto;right:70px;transform:none;width:auto}
+.panel>.eyebrow,h2,.rule{display:none}
+.stats{gap:14px}.stat{gap:1px;text-align:center}.stat strong{font-size:18px}.stat span{font-size:8px;letter-spacing:1px}
+#scene{top:52px;height:calc(100% - 170px)}
+.controls{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,400px);display:grid;grid-template-columns:1.1fr 1fr;gap:8px 10px}
+#status{grid-column:1/-1;min-height:20px;font-size:13px}
+.aim{padding:4px;border-radius:16px}.aim button{height:39px;width:38px}
+.angle{font-size:16px}.angle small{font-size:8px}
+#shoot{border-radius:16px;padding:10px 8px;font-size:17px}
+.hint{grid-column:1/-1;font-size:10px}
+#toast{top:65px;font-size:12px;padding:8px 15px}
+}
+@media(max-width:350px){.brand .eyebrow{letter-spacing:1px}.stats{gap:9px}.panel{right:64px}.controls{gap:6px}.aim button{width:34px}.hint{font-size:10px}}
+@media(max-height:480px) and (orientation:landscape){
+header{top:12px;left:15px;right:15px}.brand svg{width:25px}.brand h1{font-size:20px}
+#scene{top:0;height:100%}
+.panel{left:18px;right:auto;top:40%;width:110px}.stats{gap:15px}
+.controls{left:auto;right:15px;bottom:15px;transform:none;width:145px;display:flex;gap:7px}
+#status{font-size:12px;min-height:32px}.hint{display:none}
+#shoot{font-size:16px;padding:9px}.aim button{width:34px;height:32px}
+#toast{top:12px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<svg id="ocean" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<pattern id="waves" width="194" height="145" patternUnits="userSpaceOnUse">
+<g fill="none" stroke-linecap="round">
+<path d="M8 26q9 4 18 0m7 0h5m72 64q11 5 22 0m5 0h7M43 126q6 3 12 0M146 10q7 4 15 0" stroke="#c1f4d9" stroke-width="1.8" opacity=".32"/>
+<path d="M74 49q15 5 29 0m-23 5h11M12 83q7 3 15 0m136-24q11 4 21 0M94 125h10" stroke="#086a83" stroke-width="2" opacity=".22"/>
+<path d="M54 12h3m111 98h6M43 64h5m88-27h5" stroke="#fffde5" stroke-width="2.5" opacity=".38"/>
+</g>
+</pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#waves)"/>
+</svg>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet" tabindex="0" role="application" aria-label="Gull Point golf course. Aim toward the right cushion to bank around the pier. Drag to aim, or use arrow keys. Press Space to putt.">
+<defs>
+<linearGradient id="cliff" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#778d80"/><stop offset="1" stop-color="#385b59"/>
+</linearGradient>
+<linearGradient id="green" x1="0" y1="0" x2=".35" y2="1">
+<stop stop-color="#98d969"/><stop offset="1" stop-color="#72bd58"/>
+</linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#efb875"/><stop offset="1" stop-color="#ca8852"/>
+</linearGradient>
+<radialGradient id="ballPaint" cx=".32" cy=".23" r=".8">
+<stop stop-color="#fff"/><stop offset=".62" stop-color="#fffef0"/><stop offset="1" stop-color="#b9d3cf"/>
+</radialGradient>
+<pattern id="mow" width="50" height="50" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<rect width="25" height="50" fill="#ecf89a" opacity=".12"/>
+</pattern>
+<pattern id="planks" width="15" height="40" patternUnits="userSpaceOnUse" x="5">
+<rect width="15" height="40" fill="url(#wood)"/>
+<path d="M0 0v40M14 0v40" stroke="#8e5438" stroke-width="1"/>
+<path d="M2 0v40" stroke="#ffe3a6" stroke-width="1.5" opacity=".8"/>
+<path d="M8 4q-2 8 0 16t0 15" fill="none" stroke="#a9643c" opacity=".35"/>
+<circle cx="7" cy="5" r="1.1" fill="#795341"/><circle cx="7" cy="35" r="1.1" fill="#795341"/>
+</pattern>
+<pattern id="grass" width="35" height="29" patternUnits="userSpaceOnUse">
+<path d="M5 8l2 3 2-5M28 22l2 2 2-4" stroke="#347f4e" opacity=".3" fill="none" stroke-width="1" stroke-linecap="round"/>
+<circle cx="20" cy="5" r=".9" fill="#f0ed9b" opacity=".55"/>
+</pattern>
+<path id="island" d="M42 162Q25 143 39 123L34 103 54 79 78 76 89 55 119 44 144 54 176 37 205 42 228 32 259 42 279 38 303 53 328 56 344 78 364 91 362 121 378 145 369 173 381 202 371 231 378 258 366 286 376 317 366 339 371 368 354 390 358 419 336 438 327 463 296 470 280 489 245 488 220 501 191 491 167 500 142 486 111 488 94 469 69 459 64 437 43 418 49 392 33 370 43 342 31 315 44 290 30 271 35 248 22 222 39 202 33 180Z"/>
+<path id="course" d="M143 74H273Q339 74 339 140V388Q339 455 272 455H141Q75 455 75 388V140Q75 74 143 74Z"/>
+<g id="rock">
+<path d="M-12 3L-8-6 3-9 13-2 12 5 4 9-8 8Z" fill="#365d5d"/>
+<path d="M-12 0L-8-8 3-11 13-5 8 2-2 5Z" fill="#83978a"/>
+<path d="M-8-8L3-11 7-7-4-3Z" fill="#b5b59a"/>
+</g>
+<g id="tuft" fill="none" stroke-linecap="round" stroke-width="2.4">
+<path d="M0 0l-4-5M0 0l1-8M1 0l5-4" stroke="#397c4d"/>
+<path d="M-1-1l-1-4M2-1l2-3" stroke="#c5d978" stroke-width="1.3"/>
+</g>
+<g id="post">
+<ellipse cy="4" rx="6.5" ry="5" fill="#75492f"/>
+<ellipse rx="6.5" ry="5" fill="#f5ca8b" stroke="#885737" stroke-width="1.2"/>
+<ellipse rx="3" ry="2" fill="none" stroke="#ad7446"/>
+</g>
+<g id="surf" fill="none" stroke-linecap="round">
+<path d="M0 0q10 6 20 0t20 0q10 6 20 0" stroke="#e2f8e4" stroke-width="3"/>
+<path d="M9 6q6 3 14 0m21 1q5 2 10 0" stroke="#e2f8e4" stroke-width="1.5" opacity=".7"/>
+</g>
+</defs>
+<g aria-hidden="true">
+<use href="#island" transform="translate(-19 -20) scale(1.09)" fill="#86d6c3" opacity=".47"/>
+<use href="#island" transform="translate(-10 -9) scale(1.05)" fill="none" stroke="#d6f6d9" stroke-width="5" stroke-linejoin="round" stroke-dasharray="31 8 8 5 44 14" opacity=".67"/>
+<use href="#island" transform="translate(3 12)" fill="#165e69" opacity=".5"/>
+<use href="#island" transform="translate(0 8)" fill="url(#cliff)" stroke="#315c59" stroke-width="2" stroke-linejoin="round"/>
+<use href="#island" fill="#a5a589" stroke="#687f70" stroke-width="2" stroke-linejoin="round"/>
+<path d="M43 135L65 97 113 63 147 66 188 48 228 53 272 47 306 65 330 73 350 106 354 159 362 198 354 246 361 288 351 327 355 377 337 415 307 448 264 469 228 476 181 473 139 477 101 455 72 429 57 393 59 347 49 312 57 267 45 222 56 178Z" fill="#e5ca91"/>
+<path d="M52 145Q52 86 119 69L178 55 250 54Q323 54 348 117L355 179 351 302 351 383Q346 443 284 462L222 471 135 466Q68 454 62 398L54 321 60 240Z" fill="#5d9951"/>
+<use href="#course" fill="none" stroke="#447f45" stroke-width="27"/>
+<use href="#course" fill="none" stroke="#a4c763" stroke-width="20"/>
+<use href="#course" fill="none" stroke="#2f764e" stroke-width="12"/>
+<use href="#course" fill="none" stroke="#d1e58a" stroke-width="7"/>
+<use href="#course" fill="url(#green)" stroke="#4d994f" stroke-width="2"/>
+<use href="#course" fill="url(#mow)"/>
+<use href="#course" fill="url(#grass)" opacity=".25"/>
+<path d="M335 146V383" stroke="#fcf7a7" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+<path d="M344 156v20m0 15v20m0 15v20m0 15v20m0 15v20m0 15v20" stroke="#f8f6bc" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M352 226l6 6-6 6m0 5 6 6-6 6" fill="none" stroke="#f5ebae" stroke-width="2" stroke-linecap="round"/>
+<g>
+<use href="#rock" transform="translate(40 182) rotate(30) scale(.9)"/>
+<use href="#rock" transform="translate(46 197) rotate(-10) scale(.6)"/>
+<use href="#rock" transform="translate(29 303) rotate(30) scale(.8)"/>
+<use href="#rock" transform="translate(42 321) scale(1.1)"/>
+<use href="#rock" transform="translate(46 342) scale(.6)"/>
+<use href="#rock" transform="translate(59 409) rotate(-25)"/>
+<use href="#rock" transform="translate(66 422) scale(.7)"/>
+<use href="#rock" transform="translate(103 466) rotate(15)"/>
+<use href="#rock" transform="translate(130 478) scale(.8)"/>
+<use href="#rock" transform="translate(202 489) rotate(15) scale(.7)"/>
+<use href="#rock" transform="translate(280 478) scale(1.2)"/>
+<use href="#rock" transform="translate(304 467) scale(.65)"/>
+<use href="#rock" transform="translate(346 410) rotate(60)"/>
+<use href="#rock" transform="translate(359 382) scale(.65)"/>
+<use href="#rock" transform="translate(366 312) rotate(-30)"/>
+<use href="#rock" transform="translate(368 278) scale(.6)"/>
+<use href="#rock" transform="translate(365 174) rotate(20) scale(.8)"/>
+<use href="#rock" transform="translate(354 116) rotate(30)"/>
+<use href="#rock" transform="translate(339 84) rotate(-25) scale(.75)"/>
+<use href="#rock" transform="translate(304 57)"/>
+<use href="#rock" transform="translate(250 46) scale(.8)"/>
+<use href="#rock" transform="translate(163 53) scale(.7)"/>
+<use href="#rock" transform="translate(12 350) rotate(25) scale(.65)"/>
+<use href="#rock" transform="translate(389 290) scale(.65)"/>
+<use href="#rock" transform="translate(326 489) scale(.7)"/>
+</g>
+<g>
+<use href="#tuft" x="57" y="173"/><use href="#tuft" x="53" y="216"/>
+<use href="#tuft" x="57" y="294"/><use href="#tuft" x="58" y="374"/>
+<use href="#tuft" x="81" y="434"/><use href="#tuft" x="122" y="461"/>
+<use href="#tuft" x="147" y="469"/><use href="#tuft" x="242" y="468"/>
+<use href="#tuft" x="317" y="441"/><use href="#tuft" x="351" y="359"/>
+<use href="#tuft" x="355" y="202"/><use href="#tuft" x="346" y="124"/>
+<use href="#tuft" x="292" y="65"/><use href="#tuft" x="194" y="59"/>
+<use href="#tuft" x="141" y="64"/><use href="#tuft" x="103" y="83"/>
+</g>
+<g class="foam"><use href="#surf" transform="translate(-8 377) rotate(60) scale(.8)"/></g>
+<g class="foam foam2"><use href="#surf" transform="translate(354 61) rotate(45) scale(.85)"/></g>
+<g class="foam"><use href="#surf" transform="translate(368 440) rotate(130) scale(.8)"/></g>
+<g class="foam foam2"><use href="#surf" transform="translate(153 507) rotate(3) scale(.76)"/></g>
+<g class="foam"><use href="#surf" transform="translate(-18 159) rotate(-55) scale(.8)"/></g>
+<g class="foam foam2"><use href="#surf" transform="translate(383 185) rotate(80) scale(.8)"/></g>
+<!-- Lighthouse -->
+<g transform="translate(66 102)">
+<ellipse cx="6" cy="8" rx="30" ry="12" fill="#365e50" opacity=".28"/>
+<path d="M-25 4L-18-5 12-9 25 0 21 10-13 12Z" fill="#6f8170"/>
+<path d="M-25 2L-17-8 12-12 25-2 13 5-13 7Z" fill="#bac0a4"/>
+<path d="M-16 0L-10-56H10L17 0Q2 7-16 0Z" fill="#fff5d8" stroke="#824b3b" stroke-width="1.3"/>
+<path d="M-14-16L-12-32Q0-28 13-32L15-16Q0-11-14-16ZM-11-43L-10-56H10L11-43Q0-40-11-43Z" fill="#e94432"/>
+<path d="M5-54L10-55 17 0 9 2Z" fill="#5c3443" opacity=".17"/>
+<path d="M-4 2v-10q4-5 8 0V2" fill="#294950"/>
+<rect x="-3" y="-38" width="5" height="7" rx="2" fill="#315665"/>
+<path d="M-14-57H14L11-52H-11Z" fill="#254a51"/>
+<path d="M-9-58V-70H9V-58Z" fill="#ffdd71" stroke="#28494f" stroke-width="2"/>
+<path d="M0-69V-58M-15-58H15M-14-64V-57M14-64V-57M-14-64H14" stroke="#305057" stroke-width="1.5"/>
+<path d="M-13-70L0-80 13-70Z" fill="#e94836" stroke="#923e32" stroke-width="1"/>
+<path d="M0-80V-85" stroke="#23464f" stroke-width="2"/>
+<circle cy="-85" r="2" fill="#ffce64"/>
+<path d="M-6-67v5" stroke="#fff9cc" stroke-width="2"/>
+</g>
+<!-- Gull -->
+<g transform="translate(303 25)">
+<g id="gull">
+<path d="M-22-3Q-12-8 0 3Q8-8 23-5Q11-1 3 9L-2 9Q-11-1-22-3Z" fill="#fffbe7" stroke="#387681" stroke-width="1"/>
+<path d="M-22-3Q-16-7-10-5L-13-2ZM23-5L15-1 11-4Z" fill="#244753"/>
+<path d="M-2 7L-7 12 1 10 6 12 3 7Z" fill="#f8f3d9"/>
+<circle cx="0" cy="3" r="3.5" fill="#fffdf1"/>
+<path d="M-1 1L0-3 2 1" fill="#f3ad45"/>
+</g>
+</g>
+<!-- Target green -->
+<ellipse cx="231" cy="119" rx="48" ry="34" fill="#a9df78" opacity=".65"/>
+<ellipse cx="231" cy="119" rx="38" ry="27" fill="none" stroke="#e6f6ae" stroke-width="1.5" stroke-dasharray="3 5" opacity=".72"/>
+<ellipse cx="231" cy="120" rx="12" ry="8.5" fill="#d4ec8b"/>
+<ellipse cx="231" cy="119" rx="10" ry="7.6" fill="#28483d"/>
+<ellipse cx="231" cy="117" rx="8" ry="5.3" fill="#142f31"/>
+<path d="M232 119l22 7" stroke="#477843" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>
+<path d="M231 118V63" stroke="#37574d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M230.4 116V63" stroke="#fff7d2" stroke-width="2" stroke-linecap="round"/>
+<g id="flagcloth">
+<path d="M232 65Q245 61 251 66T270 67L263 75 269 82Q259 85 250 81T232 81Z" fill="#e84432" stroke="#b9382d" stroke-width="1"/>
+<path d="M233 66Q245 63 251 67T267 68" stroke="#ff9b73" fill="none" stroke-width="1.5"/>
+<path d="M240 69v8m-2-6 2-2" stroke="#fff8db" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<circle cx="231" cy="62" r="2.8" fill="#ffdf79"/>
+<!-- Pier -->
+<path d="M48 242H249V287H48Z" fill="#365c40" opacity=".3"/>
+<path d="M35 240H245V283H35Z" fill="#804b35" stroke="#68452f" stroke-width="2" stroke-linejoin="round"/>
+<path d="M35 236H245V276H35Z" fill="url(#planks)" stroke="#865335" stroke-width="2" stroke-linejoin="round"/>
+<path d="M35 238H245M35 273H245" stroke="#ffdda0" stroke-width="2" opacity=".85"/>
+<path d="M242 236V276" stroke="#fbe0a5" stroke-width="3"/>
+<g>
+<use href="#post" x="40" y="237"/><use href="#post" x="40" y="273"/>
+<use href="#post" x="88" y="237"/><use href="#post" x="88" y="273"/>
+<use href="#post" x="136" y="237"/><use href="#post" x="136" y="273"/>
+<use href="#post" x="184" y="237"/><use href="#post" x="184" y="273"/>
+<use href="#post" x="235" y="237"/><use href="#post" x="235" y="273"/>
+</g>
+<path d="M40 235Q64 243 88 235Q112 243 136 235Q160 243 184 235Q210 243 235 235" fill="none" stroke="#8b623c" stroke-width="2"/>
+<path d="M40 233Q64 241 88 233Q112 241 136 233Q160 241 184 233Q210 241 235 233" fill="none" stroke="#f6e0a7" stroke-width="2"/>
+<g transform="translate(60 254)">
+<circle r="11" fill="none" stroke="#a04b36" stroke-width="6"/>
+<circle cy="-1" r="11" fill="none" stroke="#fff2d1" stroke-width="6"/>
+<circle cy="-1" r="11" fill="none" stroke="#ec5038" stroke-width="6" stroke-dasharray="9 8.28"/>
+</g>
+<!-- Tee -->
+<ellipse cx="155" cy="411" rx="37" ry="23" fill="#77b85a" opacity=".6"/>
+<path d="M130 414H180" stroke="#e1f0a4" stroke-width="1.5" stroke-dasharray="3 4"/>
+<g fill="#f8f1c9" stroke="#467d50" stroke-width="1">
+<ellipse cx="131" cy="411" rx="4" ry="3"/><ellipse cx="179" cy="411" rx="4" ry="3"/>
+</g>
+<text x="155" y="439" font-size="9" font-family="system-ui,sans-serif" font-weight="800" letter-spacing="2.5" fill="#397e4c" text-anchor="middle">TEE</text>
+</g>
+<g id="preview" pointer-events="none">
+<path id="guideShadow" fill="none" stroke="#215b4c" stroke-width="3.5" stroke-linecap="round" opacity=".26"/>
+<path id="dash" fill="none" stroke="#fffde4" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 7"/>
+<path id="outGuide" fill="none" stroke="#fffde4" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 6" opacity=".9"/>
+<g id="bounce">
+<circle id="ripple" r="12" fill="none" stroke="#fffde4" stroke-width="1.8"/>
+<circle r="8" fill="#ffdb68" stroke="#fff9df" stroke-width="2"/>
+<circle r="2.8" fill="#315d4c"/>
+</g>
+<g id="direction">
+<path d="M-6 7L0-5 6 7 0 4Z" fill="#fffce0" stroke="#3b8353" stroke-width="1.1" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="trail" fill="none" stroke="#fffde5" stroke-width="4" stroke-linecap="round" opacity=".5"></g>
+<g id="ball" transform="translate(155 411)" pointer-events="none">
+<ellipse cx="2" cy="4" rx="8" ry="5.5" fill="#29543d" opacity=".4"/>
+<circle r="7.5" fill="url(#ballPaint)" stroke="#456c57" stroke-width=".9"/>
+<g fill="#b6d0c4" opacity=".7">
+<circle cx="2" cy="2" r=".7"/><circle cx="4" cy="0" r=".7"/><circle cx="-1" cy="4" r=".7"/><circle cx="4" cy="3.5" r=".7"/><circle cx="0" cy="0" r=".5"/>
+</g>
+<circle cx="-2.5" cy="-3" r="2" fill="white"/>
+</g>
+<g id="impact" opacity="0" pointer-events="none" fill="none" stroke="#fffbd2" stroke-width="2" stroke-linecap="round">
+<path d="M-8 0H-18M-6-6L-12-12M-6 6L-12 12M0-9V-16M0 9V16"/>
+</g>
+</svg>
+<header>
+<div class="brand">
+<svg viewBox="0 0 38 42" aria-hidden="true">
+<path d="M5 32Q4 27 17 25T34 31Q36 37 22 39T5 32Z" fill="#a3d86b" stroke="#fff8de" stroke-width="2"/>
+<ellipse cx="17" cy="31" rx="5" ry="2.7" fill="#176c6e"/>
+<path d="M17 31V4" stroke="#fff8de" stroke-width="2.7" stroke-linecap="round"/>
+<path d="M18 5L34 10 18 17Z" fill="#ff6948" stroke="#fff8de" stroke-width="1.4" stroke-linejoin="round"/>
+<circle cx="27" cy="34" r="3.3" fill="#fffdf0"/>
+</svg>
+<div><h1>Tiny Golf</h1><div class="eyebrow">Gull Point</div></div>
+</div>
+<button id="reset" aria-label="Reset practice and clear scores" title="Reset practice (R)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
+</button>
+</header>
+<section class="panel" aria-label="Practice scores">
+<div class="eyebrow">01 / Bank practice</div>
+<h2>Gull<br>Point</h2>
+<p class="rule">One bounce off the right cushion. Sneak past the pier and sink it.</p>
+<div class="stats">
+<div class="stat"><strong id="tries">0</strong><span>Shots</span></div>
+<div class="stat"><strong id="wins">0</strong><span>Sunk</span></div>
+</div>
+</section>
+<section class="controls" aria-label="Shot controls">
+<div id="status" role="status" aria-live="polite">Bank once off the right edge.</div>
+<div class="aim">
+<button id="left" aria-label="Aim farther left" title="Aim left">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<div class="angle"><span id="angle">41.0°</span><small>Aim</small></div>
+<button id="right" aria-label="Aim farther right" title="Aim right">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+</div>
+<button id="shoot">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+<span id="shootText">Putt</span>
+</button>
+<div class="hint" id="hint">Drag to aim · ← → adjust · Space to putt</div>
+</section>
+<div id="toast" aria-hidden="true"></div>
+<div id="celebrate" aria-hidden="true"></div>
+</main>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const scene=$("scene"),ball=$("ball"),preview=$("preview"),status=$("status"),shoot=$("shoot");
+const tee={x:155,y:411},cup={x:231,y:119};
+const bounds={left:82.5,right:331.5,top:81.5,bottom:447.5};
+const pier={left:27.5,right:252.5,top:228.5,bottom:283.5};
+const initialAngle=41;
+let angle=initialAngle,shots=0,wins=0,state="aim",position={...tee};
+let velocity={x:0,y:0},speed=0,banks=0,bankSide="",flight=0;
+let frame=0,last=0,impactTime=0,toastTimer=0,holdTimer=0,repeatTimer=0;
+let pointer=null,trail=[],missReason="",nearest=Infinity;
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function direction(){
+const a=angle*Math.PI/180;
+return {x:Math.sin(a),y:-Math.cos(a)};
+}
+function placeBall(scale=1){
+ball.setAttribute("transform","translate("+position.x+" "+position.y+") scale("+scale+")");
+}
+function updateCounts(){
+$("tries").textContent=shots;
+$("wins").textContent=wins;
+}
+function message(text){
+clearTimeout(toastTimer);
+$("toast").textContent=text;
+$("toast").classList.add("show");
+toastTimer=setTimeout(()=>$("toast").classList.remove("show"),1500);
+}
+function setControls(){
+const moving=state==="rolling";
+$("left").disabled=moving;
+$("right").disabled=moving;
+shoot.disabled=moving;
+$("shootText").textContent=moving?"Rolling…":state==="won"?"Play again":state==="miss"?"Retry":"Putt";
+preview.style.display=state==="aim"?"":"none";
+}
+function hitTest(p,d){
+let best={t:Infinity,kind:"",nx:0,ny:0};
+function candidate(t,kind,nx,ny,valid=true){
+if(valid&&t>0.00001&&t<best.t)best={t,kind,nx,ny};
+}
+if(d.x>0)candidate((bounds.right-p.x)/d.x,"right",-1,0);
+if(d.x<0)candidate((bounds.left-p.x)/d.x,"left",1,0);
+if(d.y<0)candidate((bounds.top-p.y)/d.y,"top",0,1);
+if(d.y>0)candidate((bounds.bottom-p.y)/d.y,"bottom",0,-1);
+if(d.y<0){
+let t=(pier.bottom-p.y)/d.y;
+let x=p.x+t*d.x;
+candidate(t,"pier",0,1,x>=pier.left&&x<=pier.right);
+}
+if(d.y>0){
+let t=(pier.top-p.y)/d.y;
+let x=p.x+t*d.x;
+candidate(t,"pier",0,-1,x>=pier.left&&x<=pier.right);
+}
+if(d.x<0){
+let t=(pier.right-p.x)/d.x;
+let y=p.y+t*d.y;
+candidate(t,"pier",1,0,y>=pier.top&&y<=pier.bottom);
+}
+const corners=[
+[143,140,-1,-1,60.5],[273,140,1,-1,58.5],
+[141,388,-1,1,59.5],[272,388,1,1,59.5]
+];
+for(const [cx,cy,sx,sy,r] of corners){
+const ax=p.x-cx,ay=p.y-cy;
+const b=ax*d.x+ay*d.y,disc=b*b-(ax*ax+ay*ay-r*r);
+if(disc<0)continue;
+const t=-b+Math.sqrt(disc),x=ax+d.x*t,y=ay+d.y*t;
+if(x*sx>0&&y*sy>0)candidate(t,"curve",-x/r,-y/r);
+}
+best.x=p.x+d.x*best.t;best.y=p.y+d.y*best.t;
+return best;
+}
+function reflect(d,hit){
+const dot=d.x*hit.nx+d.y*hit.ny;
+return {x:d.x-2*dot*hit.nx,y:d.y-2*dot*hit.ny};
+}
+function path(a,b){return "M"+a.x+" "+a.y+"L"+b.x+" "+b.y}
+function drawAim(){
+if(state!=="aim")return;
+const d=direction(),hit=hitTest(tee,d);
+const valid=hit.kind==="right";
+$("angle").textContent=angle.toFixed(1)+"°";
+$("dash").setAttribute("d",path(tee,hit));
+$("guideShadow").setAttribute("d",path(tee,hit));
+$("dash").setAttribute("stroke",valid?"#fffde4":"#ffe6be");
+$("bounce").setAttribute("transform","translate("+hit.x+" "+hit.y+")");
+$("bounce").querySelectorAll("circle")[1].setAttribute("fill",valid?"#ffdb68":"#ff7958");
+let out=reflect(d,hit),next=hitTest(hit,out);
+const len=Math.min(76,next.t);
+const end={x:hit.x+out.x*len,y:hit.y+out.y*len};
+$("outGuide").setAttribute("d",valid?path(hit,end):"");
+$("direction").setAttribute("transform","translate("+(tee.x+d.x*30)+" "+(tee.y+d.y*30)+") rotate("+angle+")");
+status.textContent=hit.kind==="pier"?"Pier ahead. Aim farther right.":valid?"Bank once off the right edge.":"Aim for the striped right edge.";
+}
+function ready(keepAngle=true){
+cancelAnimationFrame(frame);
+frame=0;
+state="aim";
+if(!keepAngle)angle=initialAngle;
+position={...tee};speed=0;banks=0;bankSide="";flight=0;nearest=Infinity;
+trail=[];$("trail").replaceChildren();
+$("impact").setAttribute("opacity","0");
+placeBall();
+setControls();
+drawAim();
+}
+function adjust(delta){
+if(state==="rolling")return;
+if(state!=="aim")ready();
+angle=Math.round(clamp(angle+delta,12,73)*10)/10;
+drawAim();
+}
+function reset(){
+stopRepeat();
+pointer=null;
+shots=0;wins=0;updateCounts();
+$("celebrate").replaceChildren();
+clearTimeout(toastTimer);$("toast").classList.remove("show");
+ready(false);
+message("Fresh start");
+}
+function launch(){
+if(state==="rolling")return;
+if(state!=="aim"){ready();return;}
+stopRepeat();pointer=null;
+shots++;updateCounts();
+state="rolling";velocity=direction();speed=345;banks=0;bankSide="";
+flight=0;nearest=Infinity;missReason="";
+trail=[];last=0;impactTime=0;
+$("toast").classList.remove("show");
+setControls();status.textContent="On its way…";
+frame=requestAnimationFrame(tick);
+}
+function impact(x,y){
+$("impact").setAttribute("transform","translate("+x+" "+y+")");
+$("impact").setAttribute("opacity","1");
+impactTime=0.19;
+}
+function finish(won,reason){
+state=won?"won":"miss";speed=0;
+$("trail").replaceChildren();$("impact").setAttribute("opacity","0");
+if(won){
+wins++;updateCounts();position={...cup};placeBall(.43);
+status.textContent="Perfect bank! One bounce, one cup.";
+message("In the cup!");
+celebrate();
+}else{
+placeBall();
+status.textContent=reason||"Try a new angle.";
+}
+setControls();
+}
+function step(dt){
+flight+=dt;
+if(impactTime>0){
+impactTime=Math.max(0,impactTime-dt);
+$("impact").setAttribute("opacity",String(impactTime/.19));
+}
+speed=Math.max(0,speed-88*dt);
+let remaining=speed*dt;
+let iterations=0;
+while(remaining>0.0001&&iterations++<4){
+const hit=hitTest(position,velocity);
+const travel=Math.min(remaining,hit.t);
+const vx=cup.x-position.x,vy=cup.y-position.y;
+const projection=clamp(vx*velocity.x+vy*velocity.y,0,travel);
+const dist=Math.hypot(vx-velocity.x*projection,vy-velocity.y*projection);
+if(banks===1&&bankSide==="right"){
+nearest=Math.min(nearest,dist);
+if(dist<=9.5){finish(true);return;}
+}
+position.x+=velocity.x*travel;position.y+=velocity.y*travel;
+remaining-=travel;
+if(hit.t<=travel+.00001){
+impact(position.x,position.y);
+if(hit.kind==="pier"){
+finish(false,"Hit the pier. Aim farther right.");return;
+}
+banks++;
+if(banks>1){finish(false,missReason||"Two bounces. Try a new angle.");return;}
+bankSide=hit.kind;
+if(bankSide!=="right"){
+finish(false,"Use the striped right cushion.");return;
+}
+velocity=reflect(velocity,hit);
+speed*=.9;
+position.x+=velocity.x*.01;position.y+=velocity.y*.01;
+status.textContent="One bounce!";
+const yAtCup=position.y+(cup.x-position.x)*velocity.y/velocity.x;
+missReason=yAtCup<cup.y?"Too high. Aim a bit farther right.":"Too low. Aim a bit farther left.";
+}
+}
+if(banks===1&&position.y<cup.y-13&&position.x<cup.x-13){
+finish(false,nearest<18?"So close! "+(missReason.includes("high")?"Nudge right.":"Nudge left."):missReason);return;
+}
+if(speed<5||flight>5){finish(false,missReason||"Try again.");return;}
+placeBall();
+}
+function tick(time){
+if(state!=="rolling")return;
+if(!last)last=time-16;
+let dt=Math.min(.05,(time-last)/1000);last=time;
+while(dt>0&&state==="rolling"){
+const sub=Math.min(dt,1/120);step(sub);dt-=sub;
+}
+if(state!=="rolling")return;
+if(!reduce.matches){
+trail.push({...position});if(trail.length>6)trail.shift();
+const line=document.createElementNS("http://www.w3.org/2000/svg","path");
+line.setAttribute("d",trail.map((p,i)=>(i?"L":"M")+p.x+" "+p.y).join(""));
+$("trail").replaceChildren(line);
+}
+frame=requestAnimationFrame(tick);
+}
+function celebrate(){
+if(reduce.matches)return;
+const matrix=scene.getScreenCTM();if(!matrix)return;
+const point=new DOMPoint(cup.x,cup.y).matrixTransform(matrix);
+const colors=["#ffdc70","#fff8d9","#ee6549","#7fce78","#ffad66"];
+for(let i=0;i<24;i++){
+const el=document.createElement("i");
+el.className="confetti";el.style.left=point.x+"px";el.style.top=point.y+"px";
+el.style.background=colors[i%colors.length];
+el.style.setProperty("--dx",((Math.random()-.5)*220)+"px");
+el.style.setProperty("--dy",(-85+Math.random()*190)+"px");
+el.style.animationDuration=(.75+Math.random()*.7)+"s";
+$("celebrate").append(el);
+setTimeout(()=>el.remove(),1600);
+}
+}
+function localPoint(e){
+const matrix=scene.getScreenCTM();
+return matrix?new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()):null;
+}
+function dragAim(e){
+if(!pointer||e.pointerId!==pointer.id||state!=="aim")return;
+const p=localPoint(e);if(!p)return;
+const dx=p.x-tee.x,dy=tee.y-p.y;
+if(Math.hypot(dx,dy)<12)return;
+let next;
+if(pointer.relative){
+next=pointer.startAngle+(p.x-pointer.startX)*.22;
+}else if(dy>0){
+next=Math.atan2(dx,dy)*180/Math.PI;
+}else{
+next=pointer.startAngle+(p.x-pointer.startX)*.22;
+}
+angle=Math.round(clamp(next,12,73)*10)/10;
+drawAim();
+}
+scene.addEventListener("pointerdown",e=>{
+if(state==="rolling"||pointer||e.button!==0)return;
+e.preventDefault();
+const p=localPoint(e);if(!p)return;
+if(state!=="aim")ready();
+pointer={id:e.pointerId,startX:p.x,startAngle:angle,relative:p.y>tee.y+15};
+scene.setPointerCapture(e.pointerId);
+dragAim(e);
+});
+scene.addEventListener("pointermove",dragAim);
+function endDrag(e){
+if(pointer&&e.pointerId===pointer.id)pointer=null;
+}
+scene.addEventListener("pointerup",endDrag);
+scene.addEventListener("pointercancel",endDrag);
+scene.addEventListener("lostpointercapture",endDrag);
+function stopRepeat(){
+clearTimeout(holdTimer);clearInterval(repeatTimer);
+}
+function bindArrow(el,sign){
+el.addEventListener("pointerdown",e=>{
+if(state==="rolling"||e.button!==0)return;
+e.preventDefault();stopRepeat();
+el.setPointerCapture(e.pointerId);
+adjust(sign*.5);
+holdTimer=setTimeout(()=>{repeatTimer=setInterval(()=>adjust(sign*.5),65)},320);
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>el.addEventListener(type,stopRepeat));
+el.addEventListener("click",e=>{if(e.detail===0)adjust(sign*.5)});
+}
+bindArrow($("left"),-1);bindArrow($("right"),1);
+shoot.addEventListener("click",launch);
+$("reset").addEventListener("click",reset);
+window.addEventListener("keydown",e=>{
+if(e.altKey||e.ctrlKey||e.metaKey)return;
+if(e.key==="ArrowLeft"||e.key==="ArrowDown"||e.key==="ArrowRight"||e.key==="ArrowUp"){
+e.preventDefault();
+const s=e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:1;
+adjust(s*(e.shiftKey?.1:.5));
+}else if(e.code==="Space"){
+e.preventDefault();if(!e.repeat)launch();
+}else if(e.key.toLowerCase()==="r"){
+e.preventDefault();if(!e.repeat)reset();
+}else if(e.key==="Escape"){
+e.preventDefault();ready();
+}
+});
+window.addEventListener("blur",()=>{stopRepeat();pointer=null;last=0});
+document.addEventListener("visibilitychange",()=>{last=0});
+if(matchMedia("(pointer:coarse)").matches){
+$("hint").textContent="Drag toward the cushion · Tap Putt";
+}
+updateCounts();ready(false);
+})();
+</script>
+</body>
+</html>
