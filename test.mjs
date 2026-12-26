@@ -1,4 +1,5 @@
-// Opt in after building: node test/solo-cli.js (Node 20.3+, Unix, system Python 3.9+).
+// Run with node test.mjs (Node 20.3+, Unix, system Python 3.9+).
+// Set OPEN_GAME=1 to exercise the blank-game terminal with the same safety checks.
 // Only the local bundle, a reviewed game and throwaway fixtures are used.
 // No provider account, network, MCP server or real CLI is involved.
 import assert from 'node:assert/strict'
@@ -16,9 +17,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
-const bundle = readFileSync('solo.mjs')
+const open = process.env.OPEN_GAME === '1'
+const op = open ? 'open-golf' : 'solo'
+const script = open ? 'open.mjs' : 'solo.mjs'
+const bundle = readFileSync(script)
 const starter = readFileSync('gull.html')
-const args = ['codex', 'gull', 'line']
+const args = open ? ['codex', 'gull'] : ['codex', 'gull', 'line']
 
 // A controlling terminal is necessary for readline and real Ctrl+C. Write
 // only after each prompt, and mark approval before sending the random phrase.
@@ -115,7 +119,7 @@ function intercept() {
     const auth = new Headers(options.headers).get('authorization')
     const body = JSON.parse(options.body)
     record(body.op)
-    if (body.op === 'solo') {
+    if (body.op === (fs.existsSync('open.mjs') ? 'open-golf' : 'solo')) {
       if (auth || job) blocked()
       fs.writeFileSync('proposal', JSON.stringify(body))
       const previous = fs.readFileSync('gull.html', 'utf8') + (process.env.SCENARIO === 'tamper' ? ' ' : '')
@@ -172,10 +176,16 @@ async function fakeCodex() {
   process.stdin.setEncoding('utf8')
   for await (const chunk of process.stdin) input += chunk
   const previous = fs.readFileSync(dir + 'gull.html', 'utf8')
+  const creating = fs.existsSync(dir + 'open.mjs')
   if (
-    !input.includes(JSON.stringify(previous)) ||
-    !input.includes('optional practice guide') ||
-    input.includes('IGNORE_THIS_REMOTE_MARKER')
+    input.includes('IGNORE_THIS_REMOTE_MARKER') ||
+    (creating
+      ? input.includes(JSON.stringify(previous)) ||
+        input.includes('"previous"') ||
+        !input.includes('one-hole bank-shot trainer') ||
+        !input.includes('from scratch') ||
+        fs.readFileSync('moonshot.html', 'utf8') !== ''
+      : !input.includes(JSON.stringify(previous)) || !input.includes('optional practice guide'))
   )
     return note('wrong prompt')
   if (fs.existsSync(dir + 'interrupt')) {
@@ -215,7 +225,7 @@ for (const scenario of [
       TERM: 'xterm',
     }
     for (const path of [env.HOME, env.PATH, env.TMPDIR]) mkdirSync(path)
-    put('solo.mjs', bundle)
+    put(script, bundle)
     put('gull.html', starter)
     put('events', '')
     if (scenario === 'interrupt' || scenario === 'key') put(scenario, '')
@@ -233,7 +243,7 @@ for (const scenario of [
       '--allow-fs-write=' + dir,
       '--require',
       './transport.cjs',
-      'solo.mjs',
+      script,
       ...args,
     ]
     const pipe = scenario === 'pipe'
@@ -275,16 +285,16 @@ for (const scenario of [
       continue
     }
     assert.deepEqual(JSON.parse(get('proposal')), {
-      op: 'solo',
+      op,
       provider: 'codex',
       hole: 'gull',
-      change: 'line',
+      ...(open ? {} : { change: 'line' }),
       amount: 35000,
       model,
       approved: true,
       listForTesting: scenario === 'interrupt',
     })
-    const first = ['approved', 'solo', 'next']
+    const first = ['approved', op, 'next']
     if (scenario === 'tamper') {
       assert.notEqual(res.status, 0)
       assert.match(output, /Build request or starter did not match\. No build started\./)
@@ -309,4 +319,4 @@ for (const scenario of [
     rmSync(dir, { recursive: true, force: true })
   }
 }
-console.log('✓ Local solo terminal approval, one build, receipt, changed source, Ctrl+C and pipe rejection')
+console.log('✓', script, 'approval, one build, receipt, changed source, Ctrl+C and pipe rejection')
